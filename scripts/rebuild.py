@@ -72,9 +72,10 @@ VBEXT_CT_MSFORM = 3
 VBEXT_CT_DOCUMENT = 100
 
 # Worksheets deleted from the seed during rebuild. NCDCRestToken held a personal
-# NOAA API token and email; cdoSites and cdoParams were lookup tables. All three
-# served the retired NOAA CDO download.
-REMOVED_SHEETS = ("NCDCRestToken", "cdoSites", "cdoParams")
+# NOAA API token and email; cdoSites and cdoParams were lookup tables for the
+# retired NOAA CDO download. MenuSheet defined the pre-ribbon menus; nothing reads
+# it since the ribbon replaced them.
+REMOVED_SHEETS = ("NCDCRestToken", "cdoSites", "cdoParams", "MenuSheet")
 
 
 # ---------------------------------------------------------------------------
