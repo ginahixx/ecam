@@ -139,6 +139,7 @@ Sub Resample(Optional bAutomated As Boolean = False)
    Dim sDataSrcSht As String
    Dim sFormula As String
    Dim blocalsuspend As Boolean
+   Dim bAlerts As Boolean
    blocalsuspend = Not gbSuspended
      
    If Not gbSuspended Then Call SuspendStart
@@ -288,9 +289,12 @@ Sub Resample(Optional bAutomated As Boolean = False)
      
    'hide wsPtsList
    If SheetExists("wsPtsList") Then
+      'Restore the caller's setting: forcing alerts on made later sheet deletes
+      'in a caller (e.g. RollupHrToDay) prompt the user
+      bAlerts = Application.DisplayAlerts
       Application.DisplayAlerts = False
       Worksheets("wsPtsList").Delete
-      Application.DisplayAlerts = True
+      Application.DisplayAlerts = bAlerts
    End If
      
 ProcExit:
@@ -439,6 +443,7 @@ Sub ReportMissingData()
    Dim dblMinLow As Double
    Dim WSresample As Worksheet
    Dim WSchecks As Worksheet
+   Dim bAlerts As Boolean
 
    Set rng = Range(Range("A5").End(xlToRight), Range("A5").End(xlDown))
    Set rng = rng.Resize(rng.Rows.Count - 1, rng.Columns.Count - 1).Offset(1, 1)
@@ -453,7 +458,14 @@ Sub ReportMissingData()
    
    Set WSresample = ActiveSheet
    
-   If SheetExists("DataChecks") Then Worksheets("DataChecks").Delete
+   If SheetExists("DataChecks") Then
+      'Delete without a prompt: if the user cancels, naming the new sheet fails
+      '("That name is already taken")
+      bAlerts = Application.DisplayAlerts
+      Application.DisplayAlerts = False
+      Worksheets("DataChecks").Delete
+      Application.DisplayAlerts = bAlerts
+   End If
    Worksheets.Add
    ActiveSheet.Name = "DataChecks"
    '   Set WSchecks = Worksheets("DataChecks")
