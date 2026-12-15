@@ -13,7 +13,7 @@ Exit codes:
     1 — pre-flight guard: Excel already running (close all instances first)
     2 — HARD BLOCKER detected (VBA locked or AccessVBOM not trusted)
 
-ECAM Open-Source Round-Trip Feasibility Test
+Part of ECAM (Energy Charting and Metrics).
 Apache 2.0 — Copyright William E. Koran, P.E.
 """
 
@@ -61,7 +61,7 @@ import pywintypes  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
-# PRE-FLIGHT GUARD (Pitfall 1): abort if Excel is already running
+# PRE-FLIGHT GUARD: abort if Excel is already running
 # ---------------------------------------------------------------------------
 def _check_excel_not_running() -> None:
     """Abort if any EXCEL.EXE process is active."""
@@ -283,11 +283,11 @@ def _com_inspect(working_xlam: pathlib.Path) -> dict:
         result["macro_entry_points_note"] = (
             "OnAction_ECAM(IRibbonControl) is a centralized ribbon dispatcher — "
             "ribbon buttons are NOT directly Application.Run-able; "
-            "use named sub entry points (SelectIntervalData, Automate, etc.) for Phase 4."
+            "use named sub entry points (SelectIntervalData, Automate, etc.) for scripted runs."
         )
 
     finally:
-        # ---- RELEASE (Mechanics 8, Pitfall 2) --------------------------------
+        # ---- RELEASE ---------------------------------------------------------
         try:
             wb.Close(SaveChanges=False)
         except Exception:
@@ -375,19 +375,19 @@ def _zip_inspect(working_xlam: pathlib.Path) -> dict:
 # ---------------------------------------------------------------------------
 def render_markdown(report: dict) -> str:
     """
-    Render the human-readable feasibility report from the in-memory report dict.
+    Render the human-readable inspection report from the in-memory report dict.
     No second COM/ZIP pass — pure formatting of data already collected.
     """
     lines = []
 
     # Title
-    lines.append("# ECAM Pre-flight Inspection — v6r7_2026-06-03\n")
+    lines.append("# ECAM Pre-flight Inspection\n")
     lines.append(f"- **Source file:** `{report.get('source_file', '')}`")
     lines.append(f"- **Working copy:** `{report.get('working_copy', '')}`")
     lines.append("")
 
     # 1. AccessVBOM Prerequisite
-    lines.append("## AccessVBOM Prerequisite (PREP-02)\n")
+    lines.append("## AccessVBOM Prerequisite\n")
     av = report.get("accessvbom", {})
     lines.append(f"- **Key path:** `{av.get('key_path', '')}`")
     lines.append(f"- **Before:** {av.get('before', 'N/A')}")
@@ -420,7 +420,7 @@ def render_markdown(report: dict) -> str:
     lines.append("")
 
     # 3. VBComponent Counts
-    lines.append("## VBComponent Counts (PREP-01 baseline)\n")
+    lines.append("## VBComponent Counts (baseline)\n")
     vc = report.get("vbcomponent_counts", {})
     lines.append("| Type | Count |")
     lines.append("|------|-------|")
@@ -432,8 +432,8 @@ def render_markdown(report: dict) -> str:
     lines.append(f"| **Total** | **{vc.get('total', 0)}** |")
     lines.append("")
     lines.append(
-        "> This total is the **Phase 2 export baseline**: "
-        "Phase 2 asserts `exported component count == baseline`."
+        "> This total is the **export baseline**: "
+        "export.py asserts `exported component count == baseline`."
     )
     lines.append("")
 
@@ -482,12 +482,12 @@ def render_markdown(report: dict) -> str:
         "Open the file in Excel, launch VBE (Alt+F11), then check: "
         "**Tools > Digital Signature** (VBA project signature) "
         "and look for the lock icon in the Project Explorer (lock status). "
-        "(D-05 manual note)"
+        "(manual note)"
     )
     lines.append("")
 
     # 7. Named Public Macro Entry Points
-    lines.append("## Named Public Macro Entry Points (for Phase 4)\n")
+    lines.append("## Named Public Macro Entry Points\n")
     eps = report.get("macro_entry_points", [])
     if eps:
         lines.append("| Module | Name | Kind |")
@@ -499,7 +499,7 @@ def render_markdown(report: dict) -> str:
     lines.append("")
     note = report.get("macro_entry_points_note", "")
     if note:
-        lines.append(f"> **Phase 4 caveat:** {note}")
+        lines.append(f"> **Caveat:** {note}")
         lines.append("")
 
     # 8. HARD BLOCKER — MUST ALWAYS BE PRESENT
@@ -513,9 +513,9 @@ def render_markdown(report: dict) -> str:
     else:
         lines.append(f"**BLOCKER CODE:** `{hb}`\n")
         lines.append(
-            "The phase has been stopped per D-09. No workaround attempts. "
+            "Inspection stopped here. "
             "The hard blocker is recorded as evidence in the JSON sidecar. "
-            "Resolve the blocker before proceeding to Phase 2."
+            "Resolve the blocker before running export.py or rebuild.py."
         )
         if hb == "VBA_PROJECT_PASSWORD_LOCKED":
             lines.append(
@@ -544,11 +544,11 @@ def main() -> int:
     # Prepare work directories
     ensure_work_dir()
 
-    # LOCAL COPY (D-11): all COM/ZIP operations run on the copy
+    # LOCAL COPY: all COM/ZIP operations run on the copy
     print(f"Copying source to working copy: {WORKING_XLAM}")
     shutil.copy2(SOURCE_XLAM, WORKING_XLAM)
 
-    # Load AccessVBOM state from Plan 01 sidecar
+    # Load AccessVBOM state from the setup_accessvbom.py sidecar
     accessvbom_json = REPORTS_DIR / "01-preflight.accessvbom.json"
     with open(accessvbom_json, encoding="utf-8") as f:
         accessvbom_state = json.load(f)
@@ -604,7 +604,7 @@ def main() -> int:
     hb = report.get("hard_blocker")
     if hb:
         print(f"\nHARD BLOCKER: {hb}")
-        print("Inspection report written. Phase stops here per D-09.")
+        print("Inspection report written. Stopping: resolve the blocker first.")
         return 2
 
     vc = report.get("vbcomponent_counts", {})
@@ -618,7 +618,7 @@ def main() -> int:
     )
     rib = report.get("ribbon", {})
     print(f"Ribbon schema: {rib.get('schema','?')}")
-    print("No hard blockers. PREP-01 satisfied.")
+    print("No hard blockers.")
     return 0
 
 

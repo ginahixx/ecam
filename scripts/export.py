@@ -2,29 +2,29 @@
 export.py — Full plain-text export of the ECAM .xlam working seed.
 
 Orchestrates a COM pass (VBA components + references), a ZIP pass (ribbon XML),
-and a self-validation gate that asserts the written counts match the Phase 1
-baseline in reports/01-preflight.json.
+and a self-validation gate that asserts the written counts match the baseline
+that inspect.py records in reports/01-preflight.json.
 
 Run from repo root (Excel must be fully closed):
     .venv\\Scripts\\python.exe scripts\\export.py
 
 Exit codes:
-    0 — VALIDATION PASS: 146/146 components exported
+    0 — VALIDATION PASS: every component exported
     1 — pre-flight guard (Excel running) OR validation gate failure
     2 — HARD BLOCKER (VBA project locked or AccessVBOM not trusted)
 
-Output tree (src/ — created on first run, idempotent on re-runs):
-    src/vba/standard/    62 .bas  (std modules, attribute header retained)
-    src/vba/class/        1 .cls  (clsJSParse)
-    src/vba/forms/       43 .frm + 43 .frx  (.frm-text guard for .frx idempotency)
-    src/vba/document/    40 .bas  (code-only via CodeModule.Lines, no header; empties 0-byte)
+Output tree (src/ — created on first run; re-runs leave unchanged files alone):
+    src/vba/standard/   .bas  (standard modules, attribute header retained)
+    src/vba/class/      .cls  (class modules, if any)
+    src/vba/forms/      .frm + .frx  (a .frx is rewritten only when its .frm changed)
+    src/vba/document/   .bas  (code only, via CodeModule.Lines, no header; empty modules are 0-byte)
     src/ribbon/customUI.xml  (legacy customUI schema, raw UTF-8 bytes)
-    src/references.json      (all 10 refs, builtin flag, RefEdit caveat — D-09)
+    src/references.json      (all references, with builtin flag)
 
-Phase 2 covers EXP-01 through EXP-05; EXP-06 (idempotency) is proven by the
-.frm-text guard and D-07 text normalization (no git diff on re-run).
+Text is normalized on export, so re-running it on an unchanged add-in produces
+no git diff.
 
-ECAM Open-Source Round-Trip Feasibility Test
+Part of ECAM (Energy Charting and Metrics).
 Apache 2.0 — Copyright William E. Koran, P.E.
 """
 
@@ -77,17 +77,16 @@ VBEXT_CT_DOCUMENT = 100
 
 
 # ---------------------------------------------------------------------------
-# D-07 text normalization — RAW BYTES only (never decode cp1252 to str)
+# Text normalization — RAW BYTES only (never decode cp1252 to str)
 # ---------------------------------------------------------------------------
 def normalize_vba_text(path: pathlib.Path) -> None:
     """
     Strip the VBE's inconsistent trailing blank line; preserve CRLF + cp1252.
 
     Operates on raw bytes to avoid any encoding conversion — avoids corrupting
-    non-ASCII characters such as the degree symbol (CONTEXT.md D-07 /
-    RESEARCH.md Shared Patterns "VBA Text Normalization").
+    non-ASCII characters such as the degree symbol.
 
-    Must be applied BEFORE the .frm byte comparison in the .frx guard (Pitfall 1).
+    Must be applied BEFORE the .frm byte comparison in the .frx guard.
     """
     raw = path.read_bytes()
     if raw.endswith(b"\r\n\r\n"):
@@ -117,7 +116,7 @@ def _check_excel_not_running() -> None:
 # ---------------------------------------------------------------------------
 def _export_vba(working_xlam: pathlib.Path) -> None:
     """
-    Open the working xlam via COM (ReadOnly=True), export all 146 VBComponents
+    Open the working xlam via COM (ReadOnly=True), export all VBComponents
     by type, serialize 10 references, then release Excel fully.
 
     Component dispatch:
@@ -126,7 +125,7 @@ def _export_vba(working_xlam: pathlib.Path) -> None:
       Type 3 (MSForm)   -> src/vba/forms/*.frm+*.frx  (temp-dir export + .frm-text guard)
       Type 100 (doc)    -> src/vba/document/*.bas      (CodeModule.Lines, header-free,
                                                          empties = 0-byte)
-    NEVER call comp.Export() for type 100 — VBE silently skips it (RESEARCH Pitfall 2).
+    NEVER call comp.Export() for type 100 — VBE silently skips it.
     """
     # Create all target directories before opening COM
     (SRC_DIR / "vba" / "standard").mkdir(parents=True, exist_ok=True)
@@ -167,8 +166,8 @@ def _export_vba(working_xlam: pathlib.Path) -> None:
             print("HARD BLOCKER: VBA project is password-locked.")
             sys.exit(2)
 
-        # ---- EXP-01: Standard + Class modules (types 1 and 2) ---------------
-        # VBComponent.Export writes attribute header — Phase 3 Import needs it.
+        # ---- Standard + Class modules (types 1 and 2) ---------------
+        # VBComponent.Export writes attribute header — rebuild.py's Import needs it.
         # Do NOT strip the header for these file types.
         print("Exporting standard (.bas) and class (.cls) modules...")
         std_count = 0
@@ -186,11 +185,11 @@ def _export_vba(working_xlam: pathlib.Path) -> None:
                 cls_count += 1
         print(f"  std: {std_count}, cls: {cls_count}")
 
-        # ---- EXP-03: UserForms with .frx guard (D-01/D-02, type 3) ---------
+        # ---- UserForms with .frx guard (type 3) ---------------------------
         # Export each form to a temp directory; compare fresh .frm text to the
         # committed .frm.  Only overwrite .frx when .frm text changed (guard fires
         # on first run — no committed .frm exists yet, writes both .frm and .frx).
-        # normalize_vba_text MUST run before the byte compare (RESEARCH Pitfall 1).
+        # normalize_vba_text MUST run before the byte compare.
         print("Exporting UserForms (.frm + .frx) with .frx guard...")
         frm_count = 0
         temp_dir = pathlib.Path(tempfile.mkdtemp())
@@ -200,10 +199,10 @@ def _export_vba(working_xlam: pathlib.Path) -> None:
                     continue
                 name = comp.Name
                 temp_frm = temp_dir / f"{name}.frm"
-                # VBE writes both .frm and .frx to temp_dir (A5 CONFIRMED — Plan 01 SUMMARY)
+                # VBE writes both .frm and .frx to temp_dir
                 comp.Export(str(temp_frm))
 
-                # D-07: normalize BEFORE byte compare (strip trailing blank line)
+                # Normalize BEFORE byte compare (strip trailing blank line)
                 normalize_vba_text(temp_frm)
 
                 dest_frm = SRC_DIR / "vba" / "forms" / f"{name}.frm"
@@ -211,7 +210,7 @@ def _export_vba(working_xlam: pathlib.Path) -> None:
                 fresh_bytes = temp_frm.read_bytes()
 
                 if dest_frm.exists() and dest_frm.read_bytes() == fresh_bytes:
-                    # Guard fires: .frm unchanged -> leave .frx untouched (EXP-06)
+                    # Guard fires: .frm unchanged -> leave .frx untouched
                     pass
                 else:
                     # First run (no committed .frm) or form changed -> write both
@@ -224,22 +223,22 @@ def _export_vba(working_xlam: pathlib.Path) -> None:
             shutil.rmtree(str(temp_dir), ignore_errors=True)
         print(f"  frm: {frm_count}")
 
-        # ---- EXP-02: Document modules (type 100) via CodeModule.Lines -------
+        # ---- Document modules (type 100) via CodeModule.Lines -------
         # NEVER call comp.Export() for type 100 — VBE silently skips it and the
-        # attribute header would break Phase 3 AddFromString (RESEARCH Pitfall 2).
+        # attribute header would break rebuild.py's AddFromString.
         # CodeModule.Lines(1, n) returns code body only — no attribute header.
         print("Capturing document module code (CodeModule.Lines)...")
         doc_count = 0
         for comp in vbp.VBComponents:
             if comp.Type != VBEXT_CT_DOCUMENT:
                 continue
-            name = comp.Name  # codename: ThisWorkbook, Bldg1, Sheet1, ... (D-05)
+            name = comp.Name  # codename: ThisWorkbook, Bldg1, Sheet1, ...
             cm = comp.CodeModule
             n = cm.CountOfLines
             dest = SRC_DIR / "vba" / "document" / f"{name}.bas"
 
             if n == 0:
-                # D-06: include all 40 modules even if empty; 0-byte file
+                # Include every document module even if empty; 0-byte file
                 dest.write_bytes(b"")
             else:
                 # Read raw code (no attribute header); strip trailing blank line
@@ -251,7 +250,7 @@ def _export_vba(working_xlam: pathlib.Path) -> None:
             doc_count += 1
         print(f"  doc: {doc_count}")
 
-        # ---- EXP-05: References (all 10, builtin flag, RefEdit caveat D-09) -
+        # ---- References (all, with builtin flag) ---------------------------
         # Reuse exact JSON shape from inspect.py lines 196-213.
         # JSON is UTF-8 (NOT cp1252).
         print("Serializing references to src/references.json...")
@@ -271,13 +270,6 @@ def _export_vba(working_xlam: pathlib.Path) -> None:
                     "builtin": bool(ref.BuiltIn),
                     "fullpath": fullpath,
                 }
-                # D-09: Annotate RefEdit with the v6r7 caveat (additive optional field)
-                if ref.Name == "RefEdit":
-                    entry["refedit_caveat"] = (
-                        "v6r7 seed is machine-modified (RefEdit surgery from v6r6); "
-                        "26 ASCII + 1 UTF-16 RefEdit traces persist in vbaProject.bin. "
-                        "Included faithfully for round-trip fidelity — do not remove."
-                    )
                 refs.append(entry)
         except Exception as e:
             refs = [{"error": str(e)}]
@@ -286,7 +278,7 @@ def _export_vba(working_xlam: pathlib.Path) -> None:
         print(f"  references.json: {len(refs)} entries")
 
     finally:
-        # ---- Full COM release (RESEARCH Pitfall 4 / inspect.py lines 289-303) ----
+        # ---- Full COM release ----
         # This MUST complete before the ZIP pass — Windows holds an exclusive lock
         # on the .xlam while Excel has it open.
         try:
@@ -304,7 +296,7 @@ def _export_vba(working_xlam: pathlib.Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# ZIP PASS — extract ribbon XML (EXP-04)
+# ZIP PASS — extract ribbon XML
 # Must run ONLY after _export_vba() completes (full COM release above)
 # ---------------------------------------------------------------------------
 def _extract_ribbon(working_xlam: pathlib.Path) -> None:
@@ -315,7 +307,7 @@ def _extract_ribbon(working_xlam: pathlib.Path) -> None:
         schema="customUI" (legacy), part="customUI/customUI.xml"
 
     Must be called after the COM release sequence — Windows holds an exclusive
-    lock on the .xlam while Excel is open (RESEARCH Pitfall 4).
+    lock on the .xlam while Excel is open.
     No normalization needed — VBE never touches ribbon XML during COM access.
     """
     print("Extracting ribbon XML via stdlib zipfile...")
@@ -329,24 +321,22 @@ def _extract_ribbon(working_xlam: pathlib.Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# VALIDATION GATE (D-10) — assert written counts match 01-preflight.json
+# VALIDATION GATE — assert written counts match 01-preflight.json
 # ---------------------------------------------------------------------------
 def _validate_counts() -> None:
     """
-    Count files written per type; assert match against the Phase 1 baseline.
-    Fails loudly (print per-type diff + sys.exit(1)) on any mismatch (D-10).
-
-    Expected: std=62 / cls=1 / frm=43 / doc=40 = 146 total
+    Count files written per type; assert match against the inspect.py baseline.
+    Fails loudly (print per-type diff + sys.exit(1)) on any mismatch.
     """
     baseline_path = _REPO_ROOT / "reports" / "01-preflight.json"
     with open(baseline_path, encoding="utf-8") as f:
         baseline = json.load(f)
     c = baseline["vbcomponent_counts"]
     expected = {
-        "std": c["std_modules"],      # 62
-        "cls": c["class_modules"],    # 1
-        "frm": c["user_forms"],       # 43
-        "doc": c["document_modules"], # 40
+        "std": c["std_modules"],
+        "cls": c["class_modules"],
+        "frm": c["user_forms"],
+        "doc": c["document_modules"],
     }
     actual = {
         "std": len(list((SRC_DIR / "vba" / "standard").glob("*.bas"))),
@@ -362,7 +352,7 @@ def _validate_counts() -> None:
         sys.exit(1)
 
     total_actual = sum(actual.values())
-    total_expected = sum(expected.values())   # 146
+    total_expected = sum(expected.values())
     print(f"VALIDATION PASS: {total_actual}/{total_expected} components exported")
 
     # Additional one-line summary for ribbon and references
@@ -390,7 +380,7 @@ def main() -> int:
     print("\n=== ZIP PASS ===")
     _extract_ribbon(WORKING_XLAM)
 
-    # --- VALIDATION GATE (D-10) ---
+    # --- VALIDATION GATE ---
     print("\n=== VALIDATION GATE ===")
     _validate_counts()
 

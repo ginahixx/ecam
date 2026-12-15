@@ -1,12 +1,11 @@
 """
-_comlib.py — Shared constants and paths for ECAM round-trip scripts.
+_comlib.py — Shared constants and paths for the ECAM build scripts.
 
 No COM calls, no side effects on import beyond defining constants and one
-helper function. Reused by setup_accessvbom.py, inspect.py,
-skeleton_roundtrip.py (Plans 01-01, 01-02, 01-03), and
-rebuild.py (Plan 03-01).
+helper function. Used by setup_accessvbom.py, inspect.py, export.py and
+rebuild.py.
 
-ECAM Open-Source Round-Trip Feasibility Test
+Part of ECAM (Energy Charting and Metrics).
 Apache 2.0 — Copyright William E. Koran, P.E.
 """
 
@@ -34,9 +33,6 @@ GPO_HKLM = r"SOFTWARE\Policies\Microsoft\Office\16.0\Excel\Security"
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 # Source seed — pristine original (read/copy only, never modify).
-# Reverted from the v6r7 RefEdit-replaced derivative on 2026-06-08: the RefEdit
-# failure that motivated v6r7 was a local Trust Center ActiveX setting, not a code
-# defect, so the pristine v6r6 original is the correct round-trip seed. v6r7 abandoned.
 # Override with the ECAM_SEED_XLAM environment variable to use a seed elsewhere.
 SOURCE_XLAM = pathlib.Path(
     os.environ.get("ECAM_SEED_XLAM", REPO_ROOT / "ECAM_v6r6_2023-01-06.xlam")
@@ -44,13 +40,12 @@ SOURCE_XLAM = pathlib.Path(
 
 # Derived working copies (live under scripts/_work/, git-ignored, incl. the rebuild output)
 WORKING_XLAM = REPO_ROOT / "scripts" / "_work" / "ECAM_working.xlam"
-SKELETON_XLAM = REPO_ROOT / "scripts" / "_work" / "ECAM_skeleton.xlam"
 REBUILT_XLAM = REPO_ROOT / "scripts" / "_work" / "ECAM_rebuilt.xlam"
 
 # Reports output directory
 REPORTS_DIR = REPO_ROOT / "reports"
 
-# Export source tree root (Phase 2 — CONTEXT.md D-04 "add a SRC_DIR constant here")
+# Export source tree root
 SRC_DIR = REPO_ROOT / "src"
 
 

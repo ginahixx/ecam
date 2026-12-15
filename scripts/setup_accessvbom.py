@@ -1,18 +1,18 @@
 """
-setup_accessvbom.py — Idempotent AccessVBOM registry check/enable (PREP-02).
+setup_accessvbom.py — Idempotent AccessVBOM registry check/enable.
 
 Reads the AccessVBOM DWORD at HKCU\\Software\\Microsoft\\Office\\16.0\\Excel\\Security,
 sets it to 1 if needed, reads back to confirm it stuck, detects GPO suppression,
 and writes a machine-readable JSON sidecar to reports/01-preflight.accessvbom.json.
 
-MUST be run BEFORE any COM Excel instance is launched (D-08).
+MUST be run BEFORE any COM Excel instance is launched.
 Uses ONLY Python stdlib — no win32com/pywin32, no Excel session.
 
 Exit codes:
   0 — AccessVBOM is confirmed = 1 (happy path)
   2 — Hard blocker: key could not be set (GPO suppression detected)
 
-ECAM Open-Source Round-Trip Feasibility Test
+Part of ECAM (Energy Charting and Metrics).
 Apache 2.0 — Copyright William E. Koran, P.E.
 """
 
@@ -121,7 +121,7 @@ def main() -> None:
     result["gpo_hkcu_accessvbom"] = gpo_hkcu_val
     result["gpo_hklm_accessvbom"] = gpo_hklm_val
 
-    # Step 5: Hard-blocker handling (D-09)
+    # Step 5: Hard-blocker handling
     if not result["stuck"]:
         result["hard_blocker"] = "GPO_SUPPRESSED_ACCESSVBOM"
         _write_json(result)

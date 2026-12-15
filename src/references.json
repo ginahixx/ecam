@@ -69,8 +69,7 @@
     "major": 1,
     "minor": 2,
     "builtin": false,
-    "fullpath": "C:\\Program Files\\Microsoft Office\\root\\Office16\\REFEDIT.DLL",
-    "refedit_caveat": "v6r7 seed is machine-modified (RefEdit surgery from v6r6); 26 ASCII + 1 UTF-16 RefEdit traces persist in vbaProject.bin. Included faithfully for round-trip fidelity \u2014 do not remove."
+    "fullpath": "C:\\Program Files\\Microsoft Office\\root\\Office16\\REFEDIT.DLL"
   },
   {
     "name": "WinHttp",

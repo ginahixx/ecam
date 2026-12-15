@@ -1,9 +1,9 @@
 """
-generate_data.py — Deterministic synthetic dataset generator for ECAM round-trip test.
+generate_data.py — Deterministic synthetic sample dataset for ECAM.
 
 Produces data/ecam_sample.xlsx: ~2 weeks of 15-minute interval readings (timestamp + kW
 + OAT_F) in the exact shape ECAM's data-load workflow ingests (iTimeCols=1, single-column
-combined DateTime mode).  The dataset is used as Phase 4 smoke-test input.
+combined DateTime mode).  Use it to try ECAM's workflows.
 
 Output:
     data/ecam_sample.xlsx  (git-tracked; small, deterministic, synthetic-only)
@@ -24,7 +24,7 @@ Exit codes:
     0 — success: data/ecam_sample.xlsx written
     1 — error (unexpected exception)
 
-ECAM Open-Source Round-Trip Feasibility Test
+Part of ECAM (Energy Charting and Metrics).
 Apache 2.0 — Copyright William E. Koran, P.E.
 """
 

@@ -3,7 +3,7 @@ rebuild.py — Full plain-text rebuild of the ECAM .xlam from committed src/.
 
 Orchestrates a COM pass (restore references + remove + re-import VBA components +
 inject document module code + save as .xlam), a ZIP pass (re-inject ribbon XML with
-all three OOXML hooks), and a structural-assert gate (D-02) that reopens the rebuilt
+all three OOXML hooks), and a structural-assert gate that reopens the rebuilt
 file in a fresh COM session and asserts structural integrity.
 
 Run from repo root (Excel must be fully closed):
@@ -19,7 +19,7 @@ Output:
     reports/03-rebuild.json          (structured structural-assert results)
     reports/03-rebuild.md            (human-readable rebuild summary)
 
-ECAM Open-Source Round-Trip Feasibility Test
+Part of ECAM (Energy Charting and Metrics).
 Apache 2.0 — Copyright William E. Koran, P.E.
 """
 
@@ -103,7 +103,7 @@ def _rebuild_vba(rebuilt_xlam: pathlib.Path) -> None:
       A. Restore references from src/references.json (AddFromGuid, skip builtins)
       B. Snapshot-then-remove all importable components (types 1/2/3)
       C. Re-import standard + class + form modules from src/
-      D. Inject 40 document module code bodies via DeleteLines + AddFromString (cp1252)
+      D. Inject the document module code bodies via DeleteLines + AddFromString (cp1252)
       E. Set IsAddin=True, save as FileFormat=55, then full COM release
 
     The full release in the finally block MUST complete before any ZIP pass.
@@ -145,9 +145,9 @@ def _rebuild_vba(rebuilt_xlam: pathlib.Path) -> None:
             print("HARD BLOCKER: VBA project is password-locked.")
             sys.exit(2)
 
-        # ---- Step A (RBLD-02): Restore references BEFORE any import -------------
+        # ---- Step A: Restore references BEFORE any import -------------
         # Skip builtin=true entries (VBA, Excel) — AddFromGuid raises "Already exists"
-        # (Pitfall B). Wrap each AddFromGuid in try/except to continue on error.
+        # Wrap each AddFromGuid in try/except to continue on error.
         print("Step A: Restoring library references from src/references.json...")
         refs_path = SRC_DIR / "references.json"
         with open(refs_path, encoding="utf-8") as f:
@@ -181,7 +181,7 @@ def _rebuild_vba(rebuilt_xlam: pathlib.Path) -> None:
             f"{ref_already} already present, {ref_err} unexpected errors"
         )
 
-        # ---- Step B (D-01): Snapshot-then-remove (Pitfall A) --------------------
+        # ---- Step B: Snapshot-then-remove ---------------------------------------
         # Collect names BEFORE any mutation — never Remove inside the live iterator.
         print("Step B: Snapshot-then-remove all importable components (types 1/2/3)...")
         importable_names = [
@@ -198,7 +198,7 @@ def _rebuild_vba(rebuilt_xlam: pathlib.Path) -> None:
         )
         print(f"  removed all — {remaining} importable components remain")
 
-        # ---- Step C (RBLD-03): Import standard + class + forms ------------------
+        # ---- Step C: Import standard + class + forms ------------------
         print("Step C: Importing standard modules (.bas)...")
         std_paths = sorted((SRC_DIR / "vba" / "standard").glob("*.bas"))
         for path in std_paths:
@@ -214,7 +214,7 @@ def _rebuild_vba(rebuilt_xlam: pathlib.Path) -> None:
         print("  Importing UserForms (.frm + .frx)...")
         frm_paths = sorted((SRC_DIR / "vba" / "forms").glob("*.frm"))
         for path in frm_paths:
-            # Pitfall C: .frx must be co-located with .frm in src/vba/forms/
+            # .frx must be co-located with .frm in src/vba/forms/
             frx = path.with_suffix(".frx")
             assert frx.exists(), (
                 f"ASSERT FAILED: missing .frx for form {path.name} — expected {frx}"
@@ -235,9 +235,9 @@ def _rebuild_vba(rebuilt_xlam: pathlib.Path) -> None:
             ws.Delete()
             print(f"  removed sheet '{sheet_name}'")
 
-        # ---- Step D (RBLD-04): Inject document modules ---------------------------
-        # cp1252 bytes; Pitfall G: skip AddFromString for 0-byte files
-        # Pitfall F: use path.stem (the codename stored by export.py comp.Name)
+        # ---- Step D: Inject document modules ---------------------------
+        # cp1252 bytes; skip AddFromString for 0-byte files
+        # Use path.stem (the codename stored by export.py comp.Name)
         print("Step D: Injecting document module code (DeleteLines + AddFromString)...")
         doc_paths = list((SRC_DIR / "vba" / "document").glob("*.bas"))
         doc_injected = 0
@@ -258,7 +258,7 @@ def _rebuild_vba(rebuilt_xlam: pathlib.Path) -> None:
                 doc_empty += 1
         print(f"  doc: {doc_injected} injected, {doc_empty} empty (0-byte skipped)")
 
-        # ---- Step E (RBLD-06): Set IsAddin + save as FileFormat=55 (D-08) -------
+        # ---- Step E: Set IsAddin + save as FileFormat=55 -------------------------
         # IsAddin BEFORE SaveAs; DisplayAlerts=False during save; FileFormat=55 NOT 56
         print("Step E: Setting IsAddin=True and saving as FileFormat=55...")
         wb.IsAddin = True
@@ -268,7 +268,7 @@ def _rebuild_vba(rebuilt_xlam: pathlib.Path) -> None:
         print(f"  saved: {rebuilt_xlam}")
 
     finally:
-        # ---- Full COM release (Pitfall E — MUST complete before ZIP pass) -------
+        # ---- Full COM release (MUST complete before ZIP pass) --------------------
         try:
             wb.Close(SaveChanges=False)
         except Exception:
@@ -295,8 +295,8 @@ def _rebuild_vba(rebuilt_xlam: pathlib.Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# ZIP PASS — re-inject ribbon XML with all three OOXML hooks (RBLD-05)
-# Must run ONLY after _rebuild_vba() fully releases COM (Pitfall E)
+# ZIP PASS — re-inject ribbon XML with all three OOXML hooks
+# Must run ONLY after _rebuild_vba() fully releases COM
 # Uses temp-file rewrite approach to avoid duplicate-entry corruption (A2)
 # ---------------------------------------------------------------------------
 def _inject_ribbon(rebuilt_xlam: pathlib.Path) -> None:
@@ -415,15 +415,15 @@ def _strip_printer_settings(rebuilt_xlam: pathlib.Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# STRUCTURAL ASSERT GATE (D-02) — fresh COM session + ZIP inspection
+# STRUCTURAL ASSERT GATE — fresh COM session + ZIP inspection
 # ---------------------------------------------------------------------------
 def _validate_structure(rebuilt_xlam: pathlib.Path) -> int:
     """
-    Assert structural integrity of the rebuilt .xlam (D-02).
+    Assert structural integrity of the rebuilt .xlam.
 
     Opens a SECOND fresh COM session (distinct from _rebuild_vba) to assert:
-      1. VBComponent counts match 01-preflight.json baseline (62/1/43/40=146)
-      2. CountOfLines > 0 for ALL 40 document modules (incl. ThisWorkbook)
+      1. VBComponent counts match the 01-preflight.json baseline
+      2. CountOfLines > 0 for every document module with non-empty source
       3. Zero MISSING references (no IsBroken references)
       4. wb.IsAddin is True
       5. wb.FileFormat == 55
@@ -471,7 +471,7 @@ def _validate_structure(rebuilt_xlam: pathlib.Path) -> int:
         if p.stat().st_size > 0
     }
 
-    # ---- COM pass: fresh session (D-02 / skeleton_roundtrip.py lines 235-276) --
+    # ---- COM pass: fresh session ----------------------------------------------
     actual_std = actual_cls = actual_frm = actual_doc = actual_total = 0
     doc_empty_names = []   # modules that SHOULD have code but don't
     broken_refs = []
@@ -503,7 +503,7 @@ def _validate_structure(rebuilt_xlam: pathlib.Path) -> int:
             elif t == VBEXT_CT_DOCUMENT:
                 actual_doc += 1
                 # Only check CountOfLines > 0 for modules that had non-empty source files.
-                # Modules with 0-byte source files are legitimately empty (RBLD-04 proof
+                # Modules with 0-byte source files are legitimately empty (proof
                 # requires code was injected where code existed).
                 if comp.Name in doc_nonempty_src and comp.CodeModule.CountOfLines == 0:
                     doc_empty_names.append(comp.Name)
@@ -677,7 +677,7 @@ def _validate_structure(rebuilt_xlam: pathlib.Path) -> int:
     )
     refs_status = "PASS — zero MISSING" if refs_ok else f"FAIL (broken: {broken_refs})"
     md_lines = [
-        "# ECAM Rebuild Structural Assert — Phase 3",
+        "# ECAM Rebuild Structural Assert",
         "",
         f"**Status:** {status}",
         "",
@@ -733,7 +733,7 @@ def main() -> int:
     _check_excel_not_running()
     ensure_work_dir()
 
-    # RBLD-01: binary-preserving copy of the working seed
+    # Binary-preserving copy of the working seed
     print(f"Copying source seed to rebuilt copy: {REBUILT_XLAM}")
     shutil.copy2(SOURCE_XLAM, REBUILT_XLAM)
 
@@ -746,7 +746,7 @@ def main() -> int:
     _inject_ribbon(REBUILT_XLAM)
     _strip_printer_settings(REBUILT_XLAM)
 
-    # STRUCTURAL ASSERT GATE (D-02 — fresh COM session + ZIP inspection)
+    # STRUCTURAL ASSERT GATE (fresh COM session + ZIP inspection)
     result = _validate_structure(REBUILT_XLAM)
 
     return result
