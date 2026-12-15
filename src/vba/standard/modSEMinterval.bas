@@ -81,7 +81,7 @@ Sub SEMinterval()
          End With
     
          If Not SheetExists("LP_DOW") Then         'Not in SEMMonthly*************************
-            Call DaytypingControl("Automate", 1) 'Not in SEMMonthly*************************
+            Call DaytypingControl("Automate")    'Not in SEMMonthly*************************
             UserFormDaytypesMsg.Show             'Not in SEMMonthly*************************
             GoTo ProcExit '''*** NOTE SUB EXIT   'Not in SEMMonthly*************************
          End If                                    'Not in SEMMonthly*************************

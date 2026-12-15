@@ -26,17 +26,6 @@ Sub InputTMYWeatherName()
    UserFormWthrSiteTMY.Show
 End Sub
 
-Sub TestMinBins()
-   Dim nHoursLowAscending As Integer
-   Dim nHoursLowDescending As Integer
-   Dim nHoursHighAscending As Integer
-   Dim nHoursHighDescending As Integer
-   nHoursLowAscending = MinBinsToGet_nHours(15, "Low")
-   nHoursLowDescending = MinBinsToGet_nHours(15, "Low")
-   nHoursHighAscending = MinBinsToGet_nHours(15, "High")
-   nHoursHighDescending = MinBinsToGet_nHours(15, "High")
-End Sub
-
 Function MinBinsToGet_nHours(nHours As Integer, strLowOrHigh As String, rngBins As Range, rngHours As Range) ', rngBins As Range, rngHours As Range
 '   Dim rngBins As Range
 '   Dim rngHours As Range
