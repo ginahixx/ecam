@@ -80,12 +80,6 @@ ECAM downloads weather data from free services that need no account:
   ([#1](https://github.com/ginahixx/ecam/issues/1)), and a test routine in
   `modWthrMisc` calls `MinBinsToGet_nHours` without its required arguments
   ([#2](https://github.com/ginahixx/ecam/issues/2)).
-- Rolling hourly data up to daily can show "Error in Resample. 1004: That
-  name is already taken" and leave an extra worksheet behind; the daily data
-  is still produced ([#3](https://github.com/ginahixx/ecam/issues/3)).
-- The data download form's state list does not include Puerto Rico, the
-  U.S. Virgin Islands or Guam, although TMY3 data for those stations
-  downloads correctly ([#4](https://github.com/ginahixx/ecam/issues/4)).
 
 ## License
 
