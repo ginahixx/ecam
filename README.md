@@ -10,7 +10,7 @@ SBW Consulting, with funding from BPA, NEEA, PNNL, NBI and the CEC (see
 This repository holds ECAM as plain-text source, with scripts that rebuild
 the `.xlam` add-in from it.
 
-> **Status:** private draft. ECAM is provided as-is under the Apache 2.0
+> ECAM is provided as-is under the Apache 2.0
 > license and is community-maintained.
 
 ## What's here
