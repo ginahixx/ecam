@@ -28,7 +28,7 @@ Sub DataSummaryPivotTable()
 'gh 10/2/15 added error handling and suspend
 On Error GoTo ErrorHandler
     Const csProc As String = "DataSummaryPivotTable"
-    Dim blocalsuspend As Boolean
+    Dim bLocalSuspend As Boolean
     Dim rngFirstHeaderCel As Range
     Dim pTabl As PivotTable
     Dim strMsg As String
@@ -36,7 +36,7 @@ On Error GoTo ErrorHandler
     Dim numFields As Integer
     Dim strName As String
 
-    blocalsuspend = Not gbSuspended
+    bLocalSuspend = Not gbSuspended
     If Not gbSuspended Then Call SuspendStart
 
 '    Application.ScreenUpdating = False
@@ -63,7 +63,7 @@ ProcExit:
     Set rngFirstHeaderCel = Nothing
 '    Application.Calculation = lngCalcSetting
 '    Application.ScreenUpdating = True
-    If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+    If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
     Exit Sub
 
 ErrorHandler:

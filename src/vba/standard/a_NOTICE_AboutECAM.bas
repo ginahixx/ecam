@@ -34,7 +34,7 @@ Sub AboutECAM()
    strMsg = "Energy Charting and Metrics ""(ECAM)"""
    '***next line changed to not use saved date
    'strMsg = strMsg & ThisWorkbook.Name & ", " & Format(ThisWorkbook.BuiltinDocumentProperties("Last Save Time"), "mm/dd/yyyy") & vbCrLf & vbCrLf
-   strMsg = strMsg & vbCrLf & ThisWorkbook.Name & ", January 6, 2023" & vbCrLf & vbCrLf
+   strMsg = strMsg & vbCrLf & ThisWorkbook.Name & ", January 8, 2023" & vbCrLf & vbCrLf
    strMsg = strMsg & "SBW Consulting, Inc." & vbCrLf & vbCrLf
    strMsg = strMsg & "With funding from"
    strMsg = strMsg & vbCrLf & vbCrLf & "• Bonneville Power Administration,"

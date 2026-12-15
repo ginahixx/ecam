@@ -1,10 +1,10 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} UserFormMVmodelSelect 
    Caption         =   "Choose a Model Type"
-   ClientHeight    =   10170
-   ClientLeft      =   42
-   ClientTop       =   434
-   ClientWidth     =   4235
+   ClientHeight    =   10215
+   ClientLeft      =   119
+   ClientTop       =   315
+   ClientWidth     =   5159
    OleObjectBlob   =   "UserFormMVmodelSelect.frx":0000
 End
 Attribute VB_Name = "UserFormMVmodelSelect"

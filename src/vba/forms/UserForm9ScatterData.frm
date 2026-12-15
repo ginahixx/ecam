@@ -13,13 +13,6 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
-Private Sub PickRange1_Click()
-    Dim r As Range
-    On Error Resume Next
-    Set r = Application.InputBox("Select the range, then click OK.", "Select Range", RefEdit1.Text, Type:=8)
-    On Error GoTo 0
-    If Not r Is Nothing Then RefEdit1.Text = r.Address
-End Sub
 Private Sub CancelRangeButton_Click()
 'gh added October 2015
     gbCancel = True

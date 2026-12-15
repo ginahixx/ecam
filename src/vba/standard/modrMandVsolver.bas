@@ -239,15 +239,15 @@ Sub SolverOptimize1chgPt(celSolve As Range, celChgPt As Range, xMin As Double, x
       strCellsToChg = strCellsToChg & "," & strCelSlope1
    End If
     
-   dblTolerance = 0.025
+   dblTolerance = 0.25  'was 0.025 changed on 3-29-2021
    If strNrmlzBillingData = "NrmlzBillingData" Then
       dblTolerance = 0.04
-      If xmin1 >= 0 Then
-         xmin1 = (1 - dblTolerance) * xmin1
-         xmax1 = (1 + dblTolerance) * xmax1
+      If xMin1 >= 0 Then
+         xMin1 = (1 - dblTolerance) * xMin1
+         xMax1 = (1 + dblTolerance) * xMax1
       Else
-         xmin1 = (1 + dblTolerance) * xmin1
-         xmax1 = (1 - dblTolerance) * xmax1
+         xMin1 = (1 + dblTolerance) * xMin1
+         xMax1 = (1 - dblTolerance) * xMax1
       End If
    ElseIf Len(celSolve.Offset(-2).Value) = 0 Then 'It's a Zero case
       dblTolerance = 0.03
@@ -316,23 +316,39 @@ Sub SolverOptimize1chgPt(celSolve As Range, celChgPt As Range, xMin As Double, x
          Application.Run "SolverOk", strCelSolve, 2, 0, strCellsToChg
       End If
    Else 'Change to solve to make bias=0.  Likely that model type is not correct.
-      strMsg = "Model bias is high.  Chosen model is likely not the most appropriate.  Solution will try and reduce bias, but may not be lowest RMSE."
-      strMst = strMsg & "Modeling will continue, but you should review the results, and try a different model type.  This will usually be a model with fewer parameters."
-      MsgBox strMsg, vbOKOnly, "Model Type Selected May Not Be The Best Choice"
-      Application.Run "SolverAdd", strCelChgPt, 3, xMin - 50 * (xMax - xMin)
-      Application.Run "SolverAdd", strCelChgPt, 1, xMax + 50 * (xMax - xMin)
-      Application.Run "SolverAdd", strCelIntercept, 3, xCelInterceptMin - 50 * (xCelInterceptMax - xCelInterceptMin)
-      Application.Run "SolverAdd", strCelIntercept, 1, xCelInterceptMax + 50 * (xCelInterceptMax - xCelInterceptMin)
+      strMsg = "Sub-model bias is high.  Chosen model type might not be the most appropriate.  Solution will try and reduce bias, but may not be lowest RMSE."
+      strMsg = strMsg & "Modeling will continue, but you should review the results.  If the bias persists, try a different model type.  This will usually be a model with fewer parameters."
+'      If strAutomate <> "Automate" Then
+'         MsgBox strMsg, vbOKOnly, "Model Type Selected May Not Be The Best Choice"
+'      End If
+      Application.Run "SolverAdd", strCelChgPt, 3, (xMin - 20 * (xMax - xMin))  '(xMin - 50 * (xMax - xMin))
+      Application.Run "SolverAdd", strCelChgPt, 1, (xMax + 20 * (xMax - xMin))  '(xMax + 50 * (xMax - xMin))
+      Application.Run "SolverAdd", strCelIntercept, 3, xCelInterceptMin - (5 * (xCelInterceptMax - xCelInterceptMin))  '(50 * (xCelInterceptMax - xCelInterceptMin))
+      Application.Run "SolverAdd", strCelIntercept, 1, xCelInterceptMax + (5 * (xCelInterceptMax - xCelInterceptMin))  '(50 * (xCelInterceptMax - xCelInterceptMin))
+      
       If xCelSlope3Min > 0 Then
-         Application.Run "SolverAdd", strCelSlope3, 3, xCelSlope3Min * 0.8
-         Application.Run "SolverAdd", strCelSlope3, 1, xCelSlope3Max * 1.25
+         Application.Run "SolverAdd", strCelSlope3, 3, xCelSlope3Min * 0.5  '0.8
       Else
-         Application.Run "SolverAdd", strCelSlope3, 3, xCelSlope3Min * 1.25
-         Application.Run "SolverAdd", strCelSlope3, 1, xCelSlope3Max * 0.8
+         Application.Run "SolverAdd", strCelSlope3, 3, xCelSlope3Min * 2  '1.25
       End If
+      If xCelSlope3Max > 0 Then
+         Application.Run "SolverAdd", strCelSlope3, 1, xCelSlope3Max * 2  '1.25
+      Else
+         Application.Run "SolverAdd", strCelSlope3, 1, xCelSlope3Max * 0.5 '0.8
+      End If
+      
       If Not celSlope1 Is Nothing Then
-         Application.Run "SolverAdd", strCelSlope1, 3, xCelSlope1Min * 0.8
-         Application.Run "SolverAdd", strCelSlope1, 1, xCelSlope1Max * 1.25
+        If xCelSlope1Min > 0 Then
+           Application.Run "SolverAdd", strCelSlope1, 3, xCelSlope1Min * 0.5  '0.8
+        Else
+           Application.Run "SolverAdd", strCelSlope1, 3, xCelSlope1Min * 2  '1.25
+        End If
+        If xCelSlope1Max > 0 Then
+           Application.Run "SolverAdd", strCelSlope1, 1, xCelSlope1Max * 2  '1.25
+        Else
+           Application.Run "SolverAdd", strCelSlope1, 1, xCelSlope1Max * 0.5 '0.8
+        End If
+      
       End If
       strCelSolve = celSolve.Offset(6, 0).Address
       If Val(Application.Version) >= 14 Then
@@ -372,7 +388,7 @@ ErrorHandler:
    Resume ProcExit
    Resume
 End Sub 'SolverOptimize1chgPt
-Sub SolverOptimize2chgPts(celSolve As Range, celChgPt1 As Range, xmin1 As Double, xmax1 As Double, celChgPt2 As Range, xmin2 As Double, xmax2 As Double, celIntercept1 As Range, celSlope1 As Range, celSlope3 As Range, celIntercept3 As Range)
+Sub SolverOptimize2chgPts(celSolve As Range, celChgPt1 As Range, xMin1 As Double, xMax1 As Double, celChgPt2 As Range, xmin2 As Double, xmax2 As Double, celIntercept1 As Range, celSlope1 As Range, celSlope3 As Range, celIntercept3 As Range)
     
    On Error GoTo ErrorHandler
    Const csProc As String = "SolverOptimize2chgPts"
@@ -423,12 +439,12 @@ Sub SolverOptimize2chgPts(celSolve As Range, celChgPt1 As Range, xmin1 As Double
    dblTolerance = 0.02
    If strNrmlzBillingData = "NrmlzBillingData" Then
       dblTolerance = 0.05
-      If xmin1 >= 0 Then
-         xmin1 = (1 - dblTolerance) * xmin1
-         xmax1 = (1 + dblTolerance) * xmax1
+      If xMin1 >= 0 Then
+         xMin1 = (1 - dblTolerance) * xMin1
+         xMax1 = (1 + dblTolerance) * xMax1
       Else
-         xmin1 = (1 + dblTolerance) * xmin1
-         xmax1 = (1 - dblTolerance) * xmax1
+         xMin1 = (1 + dblTolerance) * xMin1
+         xMax1 = (1 - dblTolerance) * xMax1
       End If
       If xmin2 >= 0 Then
          xmin2 = (1 - dblTolerance) * xmin2
@@ -483,8 +499,8 @@ Sub SolverOptimize2chgPts(celSolve As Range, celChgPt1 As Range, xmin1 As Double
       Application.Run "SOLVER.Auto_open"
 '      Application.Run "SolverOk", strCelSolve, 2, 0, strCellsToChg
    End If
-   Application.Run "SolverAdd", strCelChgPt1, 3, xmin1
-   Application.Run "SolverAdd", strCelChgPt1, 1, xmax1
+   Application.Run "SolverAdd", strCelChgPt1, 3, xMin1
+   Application.Run "SolverAdd", strCelChgPt1, 1, xMax1
    Application.Run "SolverAdd", strCelChgPt2, 3, xmin2
    Application.Run "SolverAdd", strCelChgPt2, 1, xmax2
    Application.Run "SolverAdd", strCelIntercept1, 3, xCelIntercept1Min
@@ -536,8 +552,3 @@ ErrorHandler:
    Resume
     
 End Sub 'SolverOptimize2chgPts
-
-Sub TestSolver5p()
-    'gh commented out so it would compile
-    'Call SolverOptimize2chgPts(Range("C10"), Range("TempLow1"), 50, 60, Range("TempHigh1"), 61, 70)
-End Sub

@@ -18,67 +18,12 @@ Attribute VB_Name = "modrMandV0Daytyping"
 
 Dim strDaytypingWS As String
 Dim strDaytypeFieldName As String
-'Dim strAutomate As Variant
 
 Sub DaytypingManual()
    'Existing capability prior to version 6.
    Call DaytypingControl("Manual")
 End Sub
 
-Sub DaytypingSemiAuto(Optional strAutomate As String = "Manual")
-   'User selects measure, or measure is known from input file, to use to create LPbyDOW, then daytyping is automatic.
-   'Existing capability to use LPbyDOW to change daytypes can still be used
-   Call CreateLPbyDayOfWeek(strAutomate)
-   
-'   On Error Resume Next
-'   ActiveSheet.PivotTables("ptECAM1").PivotFields("DateRng").CurrentPage = "(All)"
-'   With ActiveSheet.PivotTables("ptECAM1").PivotFields("DateRng")
-'      .PivotItems("After Post Period").Visible = False
-'      .PivotItems("During Changes").Visible = False
-'      .PivotItems("Pre-Baseline").Visible = False
-'   End With
-'   ActiveSheet.PivotTables("ptECAM1").PivotFields("DateRng").EnableMultiplePageItems = True
-'   On Error GoTo 0
-
-   Call DaytypeAutomated
-   Call IncorporateNewData
-End Sub
-
-Sub DaytypingAuto()
-   'Daytypes are either read from a file, or,
-   'if daytypes in file are blank, daytypes will be created automatically.
-   'For use only with full automation, reading data from a file so that
-   'the dependent variable is known.
-   
-   Const csProc As String = "DaytypingAuto"
-   strAutomate = "Automate"
-
-   Dim wbDataSource As Workbook
-   Dim rngHeaders As Range
-   Dim strFind As String
-   Dim celFound As Range
-   
-   Set wbDataSource = Workbooks(strSourceDataFileName)
-   'If available in file, then
-      'Call DaytypesAutoReading
-   'Else
-      'Provide Energy Point Header
-      'Call DaytypingSemiAuto
-   'End IF
-   If Len(wbDataSource.Worksheets("ECAMautomationInputs").Range("L2")) + Len(wbDataSource.Worksheets("ECAMautomationInputs").Range("L3")) > 3 Then
-      Call DaytypesAutoReading
-   Else
-      Set rngHeaders = Evaluate(ActiveWorkbook.Names("rngOrigHeaders").RefersTo)
-      strFind = Workbooks(strSourceDataFileName).Worksheets("ECAMautomationInputs").Range("F1").Value
-      Set celFound = rngHeaders.Find(strFind, LookIn:=xlValues)
-      If Not celFound Is Nothing Then
-         Set rngData = celFound
-         Call DaytypingSemiAuto("Automate")
-      Else
-         MsgBox "No dependent variable to chart in Sub" & csProc, vbOKOnly, "Missing Data"
-      End If
-   End If
-End Sub 'DaytypingAuto
 
 Sub DaytypingControl(Optional strAutomate As Variant = "Manual")
    'Called from UI
@@ -195,8 +140,9 @@ Sub CheckBoxesCreation2()
     
    Dim WS As Worksheet
     
-   Dim blocalsuspend As Boolean
-   blocalsuspend = Not gbSuspended
+   Dim bLocalSuspend As Boolean
+   
+   bLocalSuspend = Not gbSuspended
     
    If Not gbSuspended Then Call SuspendStart
     
@@ -322,15 +268,14 @@ Sub CheckBoxesCreation2()
       If nDaysDaytyped = 8 Then
          If SheetExists("Daytypes") Then
             With Worksheets("Data")
-               .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).FormulaR1C1 = "=INDEX(Daytypes!R1C2:R8C2,MATCH(RC[-1],Daytypes!R1C1:R8C1,0))"
+               .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).FormulaR1C1 = "=INDEX(Daytypes!R2C2:R9C2,MATCH(RC[-1],Daytypes!R2C1:R9C1,0))"
                .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).Formula = .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).Value
             End With
          End If
             
-         '2-25-2018 Ungroup Daytypes to remove new Daytype2 field.  It is not needed since new Daytypes were copied to Worksheets("Data")
+         '2-25-2018 Ungroup Daytypes to remove new Daytypes2 field.  It is not needed since new Daytypes were copied to Worksheets("Data")
          '2-25-2018 Note that another approach could be used to create custom Daytypes rather than grouping the original PivotField.
-         'This was not done for reasons of implementation time. Eliminating Daytype2 is still a simplifying improvement.
-         '   ActiveSheet.PivotTables("PivotTable1").PivotFields("Daytype2").DataRange.Ungroup
+         'This was not done for reasons of implementation time. Eliminating Daytypes2 is still a simplifying improvement.
          If boolPvtFldExists("Daytypes2") = True Then
             Worksheets("pt1").PivotTables("ptECAM1").PivotFields("Daytypes2").Orientation = xlRowField
             Worksheets("pt1").PivotTables("ptECAM1").PivotFields("Daytypes2").DataRange.Ungroup
@@ -349,7 +294,7 @@ ProcExit:
    Set rngGroup = Nothing
    Set rngGrouped = Nothing
    Set rngWeekdays = Nothing
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
 
 ErrorHandler:
@@ -365,10 +310,15 @@ ErrorHandler:
    Resume ProcExit
    Resume
     
-
 End Sub 'CheckBoxesCreation2
 
 Sub GroupAllDaytypes()
+'   Calls Grouped PivotItemsName
+'   Calls ListDaytypes
+'   Calls IncorporateNewData
+
+'   Called by MVcontrolMonthly
+   
    Dim strPivotField As String
    Dim pItem As PivotItem
    Dim strWkShtName As String
@@ -418,7 +368,7 @@ Sub GroupAllDaytypes()
         
    If SheetExists("Daytypes") Then
       With Worksheets("Data")
-         .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).FormulaR1C1 = "=INDEX(Daytypes!R1C2:R8C2,MATCH(RC[-1],Daytypes!R1C1:R8C1,0))"
+         .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).FormulaR1C1 = "=INDEX(Daytypes!R2C2:R9C2,MATCH(RC[-1],Daytypes!R2C1:R9C1,0))"
          .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).Formula = .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).Value
       End With
    End If
@@ -446,20 +396,14 @@ Sub GroupAllDaytypes()
    Columns("C:C").EntireColumn.ColumnWidth = 11
 End Sub 'GroupAllDaytypes
 
-Sub GroupAllDaytypesNew()
-   With Worksheets("Data")
-      .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).FormulaR1C1 = "MoTuWeThFrSaSuHo"
-      .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).Formula = .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).Value
-   End With
-   Call IncorporateNewData
-End Sub
-Sub TestListDaytypes()
-    'gh commented out because it doesn't compile
-    'Call ListDaytypes("NrmlzBillingData")
-End Sub
-
 Sub ListDaytypes()
-   '  This Sub creates Worksheet("Daytypes") and lists the custom Daytypes on that worksheet.
+'  This Sub creates Worksheet("Daytypes") and lists the custom Daytypes on that worksheet.
+   
+'   Called by CheckBoxesCreation2
+'   Called by GroupAllDaytypes
+
+'   Calls DaytypesSheetHeaders
+
    Dim pvtItem As PivotItem
    Dim pvtTable As PivotTable
    Dim WS As Worksheet
@@ -472,25 +416,30 @@ Sub ListDaytypes()
    On Error Resume Next
    Application.DisplayAlerts = False  'gh 11/19/15
    Worksheets("Daytypes").Visible = True
-   Worksheets("Daytypes").Delete
+   If SheetExists("Daytypes") And Worksheets("Daytypes").Range("A1").Value <> "Day of Week" Then Worksheets("Daytypes").Delete
    Application.DisplayAlerts = bDisplayAlerts   'gh 11/19/15
    On Error GoTo 0
     
-   ''' Added 12/10/2015 because this wasn't working for interval data with an existing workbook?
    If NameExists("strNrmlzBillingData") Then
       strNrmlzBillingData = Evaluate(ActiveWorkbook.Names("strNrmlzBillingData").Value)
    Else
       strNrmlzBillingData = "No"
    End If
-   ''' End of added 12/10/2015 because this wasn't working for interval data with an existing workbook?
     
-   Worksheets.Add After:=ActiveSheet  'Sheets("LP_DOW")
-   ActiveSheet.Name = "Daytypes"
+   If Not SheetExists("Daytypes") Then
+        Worksheets.Add After:=ActiveSheet  'Sheets("LP_DOW")
+        ActiveSheet.Name = "Daytypes"
+   Else
+        Worksheets("Daytypes").Activate
+   End If
    Set WS = ActiveSheet
-   Range("A1:Z50").Clear
+   Range("A1:AZ50").Clear
+   
+   Call DaytypesSheetHeaders
+
    Set pvtTable = Worksheets("LP_DOW").PivotTables("ptECAM1")
-    
-   rw = 0
+   
+   rw = 1
    cl = 1
     
    If strNrmlzBillingData = "No" Then
@@ -501,8 +450,8 @@ Sub ListDaytypes()
          WS.Cells(rw, cl + 1).Value = strParentDaytype(pvtItem)
       Next pvtItem
         
-      ' Add list of Daytypes for use as RowSource in UserFormSelectDaytype
-      rw = 0
+      ' Add list of Daytypes
+      rw = 1
       cl = 3
       '***** triggers error is each day is it's own daytype
       On Error Resume Next
@@ -519,33 +468,33 @@ Sub ListDaytypes()
         
       ''''' *****  Issue is that all days of the week will be in TMY3 data, but may not be in actual data.
       ''''' *****  This makes the Daytypes available for LOOKUPS when using TMY3, but only for Monthly Billing Data.
-      For rw = 1 To 8
+      For rw = 2 To 9
          Select Case rw
-            Case 1
-               strDayName = "Monday"
             Case 2
-               strDayName = "Tuesday"
+               strDayName = "Monday"
             Case 3
-               strDayName = "Wednesday"
+               strDayName = "Tuesday"
             Case 4
-               strDayName = "Thursday"
+               strDayName = "Wednesday"
             Case 5
-               strDayName = "Friday"
+               strDayName = "Thursday"
             Case 6
-               strDayName = "Saturday"
+               strDayName = "Friday"
             Case 7
-               strDayName = "Sunday"
+               strDayName = "Saturday"
             Case 8
+               strDayName = "Sunday"
+            Case 9
                strDayName = "Holiday"
          End Select
          WS.Cells(rw, cl).Value = strDayName
          WS.Cells(rw, cl + 1).Value = "MoTuWeThFrSaSuHo"
       Next rw
-      WS.Cells(1, 3).Value = "MoTuWeThFrSaSuHo"
+      WS.Cells(2, 3).Value = "MoTuWeThFrSaSuHo"
    End If 'strNrmlzBillingData = "No"
     
-       Worksheets("Daytypes").Visible = xlVeryHidden
-    
+   Range("A1:K1").EntireColumn.AutoFit
+   
    Set pfield = Nothing
    Set pvtTable = Nothing
    Set pvtItem = Nothing
@@ -555,7 +504,7 @@ End Sub
 
 Sub TestDaytypesAllNew()
     With Worksheets("Data")
-        .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).FormulaR1C1 = "=INDEX(Daytypes!R1C2:R8C2,MATCH(RC[-1],Daytypes!R1C1:R8C1,0))"
+        .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).FormulaR1C1 = "=INDEX(Daytypes!R2C2:R9C2,MATCH(RC[-1],Daytypes!R2C1:R9C1,0))"
         .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).Formula = .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).Value
     End With
 
@@ -570,7 +519,7 @@ Sub TestAgain()
     Set WS = ActiveSheet
     Set pvtTable = Worksheets("LP_DOW").PivotTables("ptECAM1")
     
-    ' Add list of Daytypes2 or Daytype for use as RowSource in UserFormSelectDaytype
+    ' Add list of Daytypes2 or Daytype
     rw = 0
     cl = 3
     Set pfield = pvtTable.PivotFields("Weekday").ParentField
@@ -666,11 +615,15 @@ Function nDaysDaytyped() As Integer
 End Function
 
 Sub GroupedPivotItemsName()
-    Dim pt As PivotTable
+    Dim Pt As PivotTable
     Dim WS As Worksheet
     Dim ptFieldDaytype As PivotField
     Dim iPTitem As Integer
     Dim numPtItems As Integer
+    
+'   Called by MVcontrol
+'   Called by CheckBoxesCreation2
+'   Called by GroupAllDaytypes
     
 '    Application.ScreenUpdating = False
     On Error Resume Next
@@ -683,21 +636,21 @@ Sub GroupedPivotItemsName()
     
     For Each WS In ActiveWorkbook.Worksheets
         If WS.Name <> strDaytypingWS Then
-            For Each pt In WS.PivotTables
-               pt.ManualUpdate = True
-                pt.PivotFields(ptFieldDaytype.SourceName).Name = ptFieldDaytype.Name
+            For Each Pt In WS.PivotTables
+               Pt.ManualUpdate = True
+                Pt.PivotFields(ptFieldDaytype.SourceName).Name = ptFieldDaytype.Name
                 numPtItems = ptFieldDaytype.PivotItems.Count
                 For iPTitem = 1 To numPtItems
-                    pt.PivotFields(ptFieldDaytype.Name).PivotItems(ptFieldDaytype.PivotItems(iPTitem).SourceName).Name = ptFieldDaytype.PivotItems(iPTitem).Name
+                    Pt.PivotFields(ptFieldDaytype.Name).PivotItems(ptFieldDaytype.PivotItems(iPTitem).SourceName).Name = ptFieldDaytype.PivotItems(iPTitem).Name
                 Next iPTitem
-                pt.ManualUpdate = False
-            Next pt
+                Pt.ManualUpdate = False
+            Next Pt
         End If
     Next WS
         
     On Error GoTo 0
     Set WS = Nothing
-    Set pt = Nothing
+    Set Pt = Nothing
     Set ptFieldDaytype = Nothing
     
 '    Application.ScreenUpdating = True

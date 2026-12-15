@@ -62,7 +62,7 @@ Sub CreateLineChartFromPT()
     Dim mySeries As Series
     Dim seriesName As String
     Dim seriesValues As String
-    Dim seriesXValues As String
+    Dim seriesXvalues As String
     Dim numFields As Integer
     Dim i As Integer
     Dim pvtTable As PivotTable
@@ -104,7 +104,7 @@ Sub CreateLineChartFromPT()
 
     With ActiveChart
         .Legend.Font.Size = 8
-        .location where:=xlLocationAsObject, Name:=WS.Name
+        .Location where:=xlLocationAsObject, Name:=WS.Name
 '       On error statements added for Excel 2007
         On Error Resume Next
         .ChartArea.AutoScaleFont = False
@@ -122,61 +122,80 @@ Sub CreateLineChartFromPT()
 End Sub
 
 Sub PureScatter()
-    Dim strMyStr As String
-    Dim iDateTimeEnd As Long
-    Dim iDateTimeStart As Long
-    Dim iDateTime As Long
-    Dim strMsg As String
-    Dim strMsgTitle As String
-    Dim strFirstDataCellName As String
+   Dim strMyStr As String
+   Dim iDateTimeEnd As Long
+   Dim iDateTimeStart As Long
+   Dim iDateTime As Long
+   Dim strMsg As String
+   Dim strMsgTitle As String
+   Dim strFirstDataCellName As String
+   
+   Dim iPosition As Integer
 
-    Application.ScreenUpdating = False
+   Application.ScreenUpdating = False
 
-    On Error GoTo ErrorHandler
+   On Error GoTo ErrorHandler
 
-    If ActiveSheet.PivotTables("ptECAM1").RowFields.Count = 1 Then
-        'Scatter chart will be changed from aggregated values of the independent variable to the most granular values.
-        iDateTime = Worksheets("pt1").PivotTables(1).PivotFields("DateTime").PivotItems.Count
+   If ActiveSheet.PivotTables("ptECAM1").RowFields.Count = 1 Then
+      'Scatter chart will be changed from aggregated values of the independent variable to the most granular values.
+      iDateTime = Worksheets("pt1").PivotTables(1).PivotFields("DateTime").PivotItems.Count
 
-        If iDateTime < 32000 Or Val(Application.Version) >= 12 Then
-            With ActiveSheet.PivotTables("ptECAM1").PivotFields("DateTime")
-                .Orientation = xlRowField
-                .Position = 1
-                .Subtotals = Array(False, False, False, False, False, False, False, False, False, False, False, False)
-                .AutoSort xlDescending, "DateTime"
-            End With
-        Else
-            strMsg = "There are more timestamps than your version of Excel can put in a PivotTable."
-            strMsg = strMsg & vbCrLf & "The scatter chart will use an average of the dependent values at each value of the independent variable."
-            strMsg = strMsg & vbCrLf & "You can still create a scatter chart of all the data, up to the maximum number of points allowed in a chart,"
-            strMsg = strMsg & vbCrLf & "through typical Excel methods, not basing the chart on a PivotTable."
-            strMsgTitle = "Too Many Timestamps"
-            MsgBox strMsg, , strMsgTitle
-        End If
+      If iDateTime < 32000 Or Val(Application.Version) >= 12 Then
+'         iPosition = 1
+'         If ActiveSheet.PivotTables("ptECAM1").RowFields(1).Name = "Date" Then iPosition = 2
+         With ActiveSheet.PivotTables("ptECAM1").PivotFields("DateTime")
+            .Orientation = xlRowField
+            .Position = 1
+'            .Position = iPosition
+'            If ActiveSheet.PivotTables("ptECAM1").RowFields.Count = 2 Then
+'               If ActiveSheet.PivotTables("ptECAM1").PivotFields("Date").Hidden = False Then .Position = 2
+'            End If
+            .Subtotals = Array(False, False, False, False, False, False, False, False, False, False, False, False)
+            .AutoSort xlDescending, "DateTime"
+         End With
+      Else
+         strMsg = "There are more timestamps than your version of Excel can put in a PivotTable."
+         strMsg = strMsg & vbCrLf & "The scatter chart will use an average of the dependent values at each value of the independent variable."
+         strMsg = strMsg & vbCrLf & "You can still create a scatter chart of all the data, up to the maximum number of points allowed in a chart,"
+         strMsg = strMsg & vbCrLf & "through typical Excel methods, not basing the chart on a PivotTable."
+         strMsgTitle = "Too Many Timestamps"
+         MsgBox strMsg, , strMsgTitle
+      End If
 
-    Else
-        If ActiveSheet.PivotTables("ptECAM1").RowFields.Count = 2 Then
-            'Scatter chart will be changed from the most granular values the independent variable to aggregated values.
-            With ActiveSheet.PivotTables("ptECAM1").PivotFields("DateTime")
-                .Orientation = xlPageField
-            End With
-        End If
-    End If
+   Else
+      If ActiveSheet.PivotTables("ptECAM1").RowFields.Count = 2 Then
+         'Scatter chart will be changed from the most granular values the independent variable to aggregated values.
+         With ActiveSheet.PivotTables("ptECAM1").PivotFields("DateTime")
+            .Orientation = xlPageField
+         End With
+         With ActiveSheet.PivotTables("ptECAM1").RowFields(1)
+            .PivotItems(1).Visible = False
+            .PivotItems(1).Visible = True
+         End With
+      End If
+   End If
 
-    iptName = 1
-'    strFirstDataCellName = ActiveSheet.Name & "!pt" & iptName & "FirstDataCell"
-'    ActiveWorkbook.Names.Add Name:=strFirstDataCellName, RefersTo:=ActiveSheet.PivotTables("ptECAM1").DataBodyRange.Cells(0, 1)
+   iptName = 1
+   '    strFirstDataCellName = ActiveSheet.Name & "!pt" & iptName & "FirstDataCell"
+   '    ActiveWorkbook.Names.Add Name:=strFirstDataCellName, RefersTo:=ActiveSheet.PivotTables("ptECAM1").DataBodyRange.Cells(0, 1)
    Call PT_RangeNames
-    Application.ScreenUpdating = True
-    Exit Sub    'PureScatter
+   If ActiveSheet.PivotTables("ptECAM1").RowFields.Count = 1 Then
+      'Scatter chart is aggregated values.
+      With ActiveSheet.PivotTables("ptECAM1").RowFields(1)
+         .PivotItems(1).Visible = False
+         .PivotItems(1).Visible = True
+      End With
+   End If
+   Application.ScreenUpdating = True
+   Exit Sub    'PureScatter
 
 ErrorHandler:
-    strMsg = "There are more timestamps than your version of Excel can put in a PivotTable."
-    strMsg = strMsg & vbCrLf & "You can still create a scatter chart through typical Excel methods."
-    strMsgTitle = "Too Many Data Timestamps"
-    MsgBox strMsg, , strMsgTitle
-    Application.ScreenUpdating = True
-    Application.Calculation = xlAutomatic  'lngCalcSetting
+   strMsg = "There are more timestamps than your version of Excel can put in a PivotTable."
+   strMsg = strMsg & vbCrLf & "You can still create a scatter chart through typical Excel methods."
+   strMsgTitle = "Too Many Data Timestamps"
+   MsgBox strMsg, , strMsgTitle
+   Application.ScreenUpdating = True
+   Application.Calculation = xlAutomatic  'lngCalcSetting
 End Sub    'PureScatter
 
 Sub CreateScatterChartFromPTwithCategory()
@@ -187,7 +206,7 @@ Sub CreateScatterChartFromPTwithCategory()
     Dim mySeries As Series
     Dim seriesName As String
     Dim seriesValues As String
-    Dim seriesXValues As String
+    Dim seriesXvalues As String
     Dim numFields As Integer
     Dim i As Integer
     Dim pvtTable As PivotTable
@@ -209,7 +228,7 @@ Sub CreateScatterChartFromPTwithCategory()
     
     Charts.Add
     ActiveChart.ChartType = xlXYScatter
-   ActiveChart.location where:=xlLocationAsObject, Name:=WS.Name
+   ActiveChart.Location where:=xlLocationAsObject, Name:=WS.Name
 
     On Error Resume Next
     ActiveChart.Legend.LegendEntries(1).LegendKey.Delete
@@ -224,10 +243,10 @@ Sub CreateScatterChartFromPTwithCategory()
          .SeriesCollection.NewSeries
          seriesName = "'" & WS.Name & "'!pt" & iptName & "FieldName" & Format(i, "00")
          seriesValues = "'" & WS.Name & "'!pt" & iptName & "Field" & Format(i, "00")
-         seriesXValues = "'" & WS.Name & "'!pt" & iptName & "Field0Category"
+         seriesXvalues = "'" & WS.Name & "'!pt" & iptName & "Field0Category"
          '        ActiveChart.SeriesCollection(i).Name = "=" & seriesName
          .SeriesCollection(i).Values = "=" & seriesValues
-         .SeriesCollection(i).XValues = "=" & seriesXValues
+         .SeriesCollection(i).XValues = "=" & seriesXvalues
          .SeriesCollection(i).Name = "=" & seriesName
          '        ActiveChart.SeriesCollection(i).MarkerSize = 3
       Next i
@@ -266,7 +285,7 @@ Sub CreateScatterChartsFromPT(Optional bStatic As Boolean = False)
    Dim mySeries As Series
    Dim seriesName As String
    Dim seriesValues As String
-   Dim seriesXValues As String
+   Dim seriesXvalues As String
    Dim numFields As Integer
    Dim i As Integer
    Dim pvtTable As PivotTable
@@ -292,7 +311,7 @@ Sub CreateScatterChartsFromPT(Optional bStatic As Boolean = False)
             
       Charts.Add
       ActiveChart.ChartType = xlXYScatter
-      ActiveChart.location where:=xlLocationAsObject, Name:=WS.Name
+      ActiveChart.Location where:=xlLocationAsObject, Name:=WS.Name
       ActiveChart.Parent.Name = "Chart" & iptName
       With ActiveChart
          Do Until .SeriesCollection.Count = 0
@@ -313,9 +332,9 @@ Sub CreateScatterChartsFromPT(Optional bStatic As Boolean = False)
             .SeriesCollection.NewSeries
             seriesName = WS.Name & "!pt" & iptName & "FieldName" & Format(i, "00")
             seriesValues = "'" & WS.Name & "'!pt" & iptName & "Field" & Format(i, "00")
-            seriesXValues = "'" & WS.Name & "'!pt" & iptName & "Field01"
+            seriesXvalues = "'" & WS.Name & "'!pt" & iptName & "Field01"
             .SeriesCollection(i).Values = "=" & seriesValues
-            .SeriesCollection(i).XValues = "=" & seriesXValues
+            .SeriesCollection(i).XValues = "=" & seriesXvalues
             .SeriesCollection(i).Name = "=" & seriesName
             ActiveChart.SeriesCollection(i).MarkerSize = 3
          Next i
@@ -379,6 +398,8 @@ Sub FormatChartStandard()
          .AutoScaleFont = False
          .Border.LineStyle = 0
          .Font.Name = "Arial"
+         .Height = 308
+         .Width = 460
       End With
 
       With ActiveSheet.ChartObjects(1)
@@ -386,8 +407,8 @@ Sub FormatChartStandard()
             .Left = Range("E1").Left + 1
             .Top = Range("E1").Top + 1
          End If
-         .Height = 308
-         .Width = 460
+'         .Height = 308
+'         .Width = 460
       End With
 
       With .PlotArea
@@ -395,7 +416,7 @@ Sub FormatChartStandard()
          .Border.LineStyle = xlAutomatic
          .Interior.ColorIndex = 52
          On Error Resume Next
-         .Format.Fill.ForeColor.RGB = 15395562
+         .Format.Fill.ForeColor.RGB = RGB(234, 234, 234)
          On Error GoTo 0
       End With
 
@@ -415,7 +436,7 @@ Sub FormatChartStandard()
                .LineStyle = xlContinuous
             End With
             On Error Resume Next
-            .MajorGridlines.Format.Line.ForeColor.RGB = 14277081
+            .MajorGridlines.Format.Line.ForeColor.RGB = RGB(220, 220, 220)
             On Error GoTo 0
          End With
          On Error Resume Next
@@ -432,7 +453,8 @@ Sub FormatChartStandard()
          .TickLabelPosition = xlNextToAxis
          .MajorGridlines.Border.ColorIndex = 8
          On Error Resume Next
-         .MajorGridlines.Format.Line.ForeColor.RGB = 14277081
+         .MajorGridlines.Format.Line.ForeColor.RGB = RGB(220, 220, 220)
+
          On Error GoTo 0
       End With
         
@@ -458,7 +480,6 @@ Sub FormatScatterChartStandard()
 'Called by
 '    Sub CreateScatterChartByDay
 '    Sub CreateScatterChartsFromPT
-'    Sub CreateStaticScatterChartsFromPT
    
    Dim mySeries As Series
 
@@ -467,8 +488,9 @@ Sub FormatScatterChartStandard()
 
    With ActiveChart
       With .ChartArea
-         .Interior.ColorIndex = 2
-         .AutoScaleFont = False
+        .Interior.ColorIndex = 2
+        .Interior.Color = RGB(255, 255, 255)
+        .AutoScaleFont = False
          .Border.LineStyle = 0
          .Font.Name = "Arial"
       End With
@@ -477,6 +499,9 @@ Sub FormatScatterChartStandard()
          .Border.Weight = xlThin
          .Border.LineStyle = xlAutomatic
          .Interior.ColorIndex = 52
+         On Error Resume Next
+         .Format.Fill.ForeColor.RGB = RGB(234, 234, 234)
+         On Error GoTo 0
       End With
       With .Axes(xlCategory)
          .MinimumScale = 0
@@ -487,7 +512,11 @@ Sub FormatScatterChartStandard()
          .MajorTickMark = xlNone
          .MinorTickMark = xlNone
          .MajorGridlines.Border.ColorIndex = 8
+         .MajorGridlines.Format.Line.Visible = msoTrue
+         .MajorGridlines.Format.Line.ForeColor.RGB = RGB(220, 220, 220)
+'         .MajorGridlines.Format.Line..Transparency = 0
       End With
+      
       For Each mySeries In .SeriesCollection
          With mySeries
             .MarkerBackgroundColorIndex = xlAutomatic
@@ -498,7 +527,8 @@ Sub FormatScatterChartStandard()
       Next mySeries
       With .Legend
          .AutoScaleFont = False
-         .Interior.ColorIndex = 52
+'         .Interior.ColorIndex = 52
+         .Interior.Color = RGB(234, 234, 234)
          .Font.Name = "Arial"
          .Font.Size = 8
       End With
@@ -1028,7 +1058,7 @@ On Error GoTo ErrorHandler
     Dim oPvt As PivotTable
     Dim i As Integer
     Dim seriesName As String
-    Dim seriesXValues As String
+    Dim seriesXvalues As String
     Dim seriesValues As String
     Dim vXValues As Variant
     Dim XVal1 As Double
@@ -1095,18 +1125,18 @@ On Error GoTo ErrorHandler
             vXValues = WS2Cht.SeriesCollection(i).XValues
             XVal1 = vXValues(1)
             If XVal1 = Evaluate(ActiveWorkbook.Names("'" & WS2.Name & "'!pt" & iptName & "Field01").RefersTo).Cells(1, 1) Then
-                seriesXValues = "'" & WS2.Name & "'!pt" & iptName & "Field01"
+                seriesXvalues = "'" & WS2.Name & "'!pt" & iptName & "Field01"
             Else
-                seriesXValues = "'" & WS2.Name & "'!pt" & iptName & "Field0Category"
+                seriesXvalues = "'" & WS2.Name & "'!pt" & iptName & "Field0Category"
             End If
             WS2Cht.SeriesCollection(i).Values = "=" & seriesValues
-            WS2Cht.SeriesCollection(i).XValues = "=" & seriesXValues
+            WS2Cht.SeriesCollection(i).XValues = "=" & seriesXvalues
         Next i
     Else
-        seriesXValues = "'" & WS2.Name & "'!pt" & iptName & "Field0Category"
+        seriesXvalues = "'" & WS2.Name & "'!pt" & iptName & "Field0Category"
         For i = 1 To WS2Cht.SeriesCollection.Count
             On Error Resume Next
-            WS2Cht.SeriesCollection(i).XValues = "=" & seriesXValues
+            WS2Cht.SeriesCollection(i).XValues = "=" & seriesXvalues
             On Error GoTo 0
             seriesValues = "'" & WS2.Name & "'!pt" & iptName & "Field" & Format(i, "00")
             WS2Cht.SeriesCollection(i).Values = "=" & seriesValues

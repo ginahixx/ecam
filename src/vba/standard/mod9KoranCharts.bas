@@ -63,9 +63,9 @@ On Error GoTo ErrorHandler
    Dim time1 As Double
    Dim time2 As Double
    Dim deltaTime1to2 As Double
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
    time1 = Now()
@@ -102,7 +102,7 @@ On Error GoTo ErrorHandler
    End If
 
    'If the recent data was already highlighted, delete those additional series
-   'Note that .FullSeriesCollection was first available in Excel 2013, i.e. val(application.Version)=15
+   'Note that .FullSeriesCollection was first available in Excel 2013, i.e. Val(Application.Version)=15
    '.FullSeriesCollection includes series that are filtered, but .SeriesCollection only includes visible series.
    With cht
       If Val(Application.Version) < 15 Then
@@ -271,7 +271,7 @@ On Error GoTo ErrorHandler
    '         Set WS = Nothing
 ProcExit:
    On Error Resume Next
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
 
 ErrorHandler:
@@ -316,9 +316,9 @@ Sub Chart3dColoredDaytypes()
    Const csProc As String = "Chart3dColoredDaytypes"
    Dim pf As PivotField
    Dim iSeries As Integer
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
     
    If Not SheetExists("ptLPchartDay") Then
@@ -381,7 +381,7 @@ ProcExit:
    On Error Resume Next
    Set rngData = Nothing
    Set pf = Nothing
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    '    Application.ScreenUpdating = True
    Exit Sub
 
@@ -406,7 +406,7 @@ Sub ColorByDayType()
          'gh 10/2/15 added error handling and suspend
          On Error GoTo ErrorHandler
          Const csProc As String = "ColorByDayType"
-         Dim blocalsuspend As Boolean
+         Dim bLocalSuspend As Boolean
          Dim myCht As Chart
          Dim mySeries As Series
          Dim Daytype As Integer
@@ -463,7 +463,7 @@ ActiveSheet.Calculate
 ProcExit:
          On Error Resume Next
          Set myCht = Nothing
-         If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+         If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
          Exit Sub
 
 ErrorHandler:
@@ -651,9 +651,9 @@ Sub CreateHistoryChart()
    'gh November 2015 added error handling and suspend
    On Error GoTo ErrorHandler
    Const csProc As String = "CreateHistoryChart"
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
    Call GetDataforHistory
@@ -675,7 +675,7 @@ ProcExit:
    On Error Resume Next
    Set rngData = Nothing
 
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
 
 ErrorHandler:
@@ -702,9 +702,9 @@ Sub CreateLoadProfile(strCaller As String)
    Dim rngHeaders As Range
    Dim strWSname As String
    Dim strColumnField As String
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
    If SheetExists("pt1") = True Then gbIsECAM = True
@@ -715,7 +715,7 @@ Sub CreateLoadProfile(strCaller As String)
    strCurrentSheet = ActiveSheet.Name
    Worksheets("Data").Activate
    Application.ScreenUpdating = True
-
+   
    If rngData Is Nothing Then
       UserForm8LPdata.Show
    End If
@@ -757,7 +757,7 @@ Sub CreateLoadProfile(strCaller As String)
             strWSname = "ptLPchartYr"
             strColumnField = "Year"
          Case "SEMtracking"
-            strWSname = "SEMtracking"
+            strWSname = "PerfTracking"
             strColumnField = "Day"
       End Select
 
@@ -789,8 +789,10 @@ Sub CreateLoadProfile(strCaller As String)
       End With
 
       With ActiveSheet.PivotTables("ptECAM1")
-         Call ptPageFieldsGeneral(ActiveSheet.PivotTables("ptECAM1"))
-         Call SetPivotItemsPositions(ActiveSheet.PivotTables("ptECAM1"))
+        If Not strWSname = "PerfTracking" Then
+            Call ptPageFieldsGeneral(ActiveSheet.PivotTables("ptECAM1"))
+            Call SetPivotItemsPositions(ActiveSheet.PivotTables("ptECAM1"))
+        End If
 
          .PivotFields("Time").Orientation = xlRowField
          .PivotFields("Time").NumberFormat = "h:mm AM/PM"
@@ -818,7 +820,7 @@ Sub CreateLoadProfile(strCaller As String)
       Columns("B:B").EntireColumn.ColumnWidth = 21
       Columns("C:C").EntireColumn.ColumnWidth = 11
 
-      If strWSname <> "SEMtracking" Then
+      If strWSname <> "PerfTracking" Then
          Call CreateLineChartFromPT
          Call FormatChartStandard
          '         Call BoldChartLines
@@ -855,7 +857,7 @@ Sub CreateLoadProfile(strCaller As String)
 ProcExit:
    On Error Resume Next
    Application.Calculate
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    '    Application.Calculation = lngCalcSetting
    '    Application.ScreenUpdating = True
    Exit Sub
@@ -891,7 +893,7 @@ Sub CreateLoadProfileDOW(WkshtName As String, Optional strAutomate As Variant = 
 
    On Error GoTo ErrorHandler
    Const csProc As String = "CreateLoadProfileDOW"
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    Dim pf As PivotField
    Dim cel As Range
    Dim iCount As Integer
@@ -901,7 +903,7 @@ Sub CreateLoadProfileDOW(WkshtName As String, Optional strAutomate As Variant = 
    Dim strMsgTitle As String
    Dim rngHeaders As Range
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
    If Not IsEcamWkb Then
@@ -1063,7 +1065,7 @@ ProcExit:
    Set rngHeaders = Nothing
    Application.Calculate
    '        Application.Calculation = lngCalcSetting
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub 'CreateLoadProfileDOW
 
 ErrorHandler:
@@ -1100,9 +1102,9 @@ Sub CreateLPbyDateRng()
    On Error GoTo ErrorHandler
    Const csProc As String = "CreateLPbyDateRng"
    Dim pf As PivotField
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
    Call CreateLoadProfile(csProc)
@@ -1132,7 +1134,7 @@ ProcExit:
    Set rngData = Nothing
    Set pf = Nothing
    'Application.ScreenUpdating = True
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
 
 ErrorHandler:
@@ -1147,9 +1149,9 @@ Sub CreateLPbyDay()
    'gh November 2015 added error handling and suspend
    On Error GoTo ErrorHandler
    Const csProc As String = "CreateLPbyDay"
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
    Call CreateLoadProfile(csProc)
@@ -1161,7 +1163,7 @@ ProcExit:
    On Error Resume Next
    Set rngData = Nothing
    'Application.ScreenUpdating = True
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
 
 ErrorHandler:
@@ -1180,9 +1182,9 @@ Sub CreateLPbyDayOfWeek(Optional strAutomate As Variant = "Manual")
    Const csProc As String = "CreateLPbyDayOfWeek"
    Dim pf As PivotField
    Dim strTitle1 As String
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
    Call CreateLoadProfileDOW("LP_DOW", strAutomate)
@@ -1217,7 +1219,7 @@ ProcExit:
    Set rngData = Nothing
    Set pf = Nothing
    'Application.ScreenUpdating = True
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
 
 ErrorHandler:
@@ -1238,9 +1240,9 @@ Sub CreateLPbyDaytype()
    On Error GoTo ErrorHandler
    Const csProc As String = "CreateLPbyDaytype"
    Dim pf As PivotField
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
     
    Call CreateLoadProfile(csProc)
@@ -1269,7 +1271,7 @@ ProcExit:
    Set rngData = Nothing
    Set pf = Nothing
    'Application.ScreenUpdating = True
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
 
 ErrorHandler:
@@ -1286,9 +1288,9 @@ Sub CreateLPbyMonthYr()
    Const csProc As String = "CreateLPbyMonthYr"
     
    Dim pf As PivotField
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
    Call CreateLoadProfile(csProc)
@@ -1315,7 +1317,7 @@ ProcExit:
    Set rngData = Nothing
    Set pf = Nothing
 
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
    'Application.ScreenUpdating = True
     
@@ -1331,9 +1333,9 @@ Sub CreateLPbyYear()
    On Error GoTo ErrorHandler
    Const csProc As String = "CreateLPbyYear"
    Dim pf As PivotField
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
     
    Call CreateLoadProfile(csProc)
@@ -1364,7 +1366,7 @@ ProcExit:
    Set rngData = Nothing
    Set pf = Nothing
    'Application.ScreenUpdating = True
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
 
 ErrorHandler:
@@ -1508,7 +1510,7 @@ Sub CreateLPforHistory(strWkShtName As String, Optional boolRetuning As Boolean 
             On Error GoTo ErrorHandler
             .HasTitle = False
             '            On Error Resume Next
-            If Val(Application.Version) > 11 Then Call Excel_2007_ChartSetElement
+            If Val(Val(Application.Version)) > 11 Then Call Excel_2007_ChartSetElement
 
             .Legend.Position = xlBottom
             If rngData.Cells.Count = 1 Then
@@ -1722,9 +1724,9 @@ Sub CreateScatterChartByDateRng()
    Dim pf As PivotField
    Dim strTitle As String
    Dim strXTitle As String
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
    Call CreateScatterChartByDay("ptScatterChartDateRng")
@@ -1776,7 +1778,7 @@ ProcExit:
    Set rngData = Nothing
    Set pf = Nothing
    '    Application.ScreenUpdating = True
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
 
 ErrorHandler:
@@ -1812,9 +1814,9 @@ Sub CreateScatterChartByDay(WkshtName As String)
    Dim cel As Range
    Dim strMsg As String
    Dim strMsgTitle As String
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
    If Not IsEcamWkb Then
@@ -1940,7 +1942,7 @@ ProcExit:
    On Error Resume Next
    Application.Calculate   'gh wants to know: is this needed here?
    Set rngHeaders = Nothing
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    '    Application.Calculation = lngCalcSetting
    '    Application.ScreenUpdating = True   'moved from errorhandler
    Exit Sub
@@ -1984,9 +1986,9 @@ Sub CreateScatterChartByOcc()
    Dim pf As PivotField
    Dim strTitle As String
    Dim strXTitle As String
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
    Application.ScreenUpdating = False
    Call CreateScatterChartByDay("ptScatterChartOcc")
@@ -2034,7 +2036,7 @@ ProcExit:
    Set rngData = Nothing
    Set pf = Nothing
    '    Application.ScreenUpdating = True
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
 
 ErrorHandler:
@@ -2162,7 +2164,7 @@ Sub FormatHistoryChart()
       On Error GoTo ErrorHandler
       .HasTitle = False
       
-      If Val(Application.Version) > 11 Then Call Excel_2007_ChartSetElement
+      If Val(Val(Application.Version)) > 11 Then Call Excel_2007_ChartSetElement
 
       .Legend.Position = xlBottom
       If rngData.Cells.Count = 1 Then
@@ -2217,6 +2219,10 @@ ErrorHandler:
 
 End Sub    'FormatHistoryChart
 
+Sub RunFormatStdResiduals()
+   Call FormatStdResiduals(Selection)
+End Sub
+
 Sub FormatStdResiduals(rng As Range, Optional iNegative As Integer = 1)
 '  Called from
    '  Sub SEMtracking
@@ -2229,43 +2235,46 @@ Sub FormatStdResiduals(rng As Range, Optional iNegative As Integer = 1)
 '  and still use this Sub for the significance of savings.
 
    Dim cel As Range
+   Dim iCol As Integer
 
-   Range(rng, rng.End(xlDown)).ClearFormats
+'   rng.ClearFormats
    
    For Each cel In rng
-      '      Debug.Print iCount
-      If (iNegative * cel.Value) > 3.5 Then
-         cel.Interior.Color = RGB(180, 16, 25)
-      ElseIf (iNegative * cel.Value) > 3 Then
-         cel.Interior.Color = RGB(222, 63, 22)
-      ElseIf (iNegative * cel.Value) > 2.5 Then
-         cel.Interior.Color = RGB(254, 120, 42)
-      ElseIf (iNegative * cel.Value) > 2 Then
-         cel.Interior.Color = RGB(255, 161, 58)
-      ElseIf (iNegative * cel.Value) > 1.5 Then
-         cel.Interior.Color = RGB(255, 203, 90)
-      ElseIf (iNegative * cel.Value) > 1 Then
-         cel.Interior.Color = RGB(255, 236, 156)
-      ElseIf (iNegative * cel.Value) > 0.5 Then
-         cel.Interior.Color = RGB(255, 255, 210)
-      ElseIf (iNegative * cel.Value) > -0.5 Then
-         '         cel.Interior.Color = RGB(240, 245, 225)
-         cel.Interior.Color = RGB(255, 255, 255)
-      ElseIf (iNegative * cel.Value) > -1 Then
-         cel.Interior.Color = RGB(217, 243, 213)
-      ElseIf (iNegative * cel.Value) > -1.5 Then
-         cel.Interior.Color = RGB(184, 234, 179)
-      ElseIf (iNegative * cel.Value) > -2 Then
-         cel.Interior.Color = RGB(146, 216, 144)
-      ElseIf (iNegative * cel.Value) > -2.5 Then
-         cel.Interior.Color = RGB(103, 195, 114)
-      ElseIf (iNegative * cel.Value) > -3 Then
-         cel.Interior.Color = RGB(66, 170, 88)
-      ElseIf (iNegative * cel.Value) > -3.5 Then
-         cel.Interior.Color = RGB(34, 140, 61)
-      Else
-         cel.Interior.Color = RGB(13, 97, 40)
-      End If
+    If Not IsError(cel.Value) Then
+        '      Debug.Print iCount
+        If (iNegative * cel.Value) >= 3.5 Then
+           cel.Interior.Color = RGB(180, 16, 25)
+        ElseIf (iNegative * cel.Value) >= 3 Then
+           cel.Interior.Color = RGB(222, 63, 22)
+        ElseIf (iNegative * cel.Value) >= 2.5 Then
+           cel.Interior.Color = RGB(254, 120, 42)
+        ElseIf (iNegative * cel.Value) >= 2 Then
+           cel.Interior.Color = RGB(255, 161, 58)
+        ElseIf (iNegative * cel.Value) >= 1.5 Then
+           cel.Interior.Color = RGB(255, 203, 90)
+        ElseIf (iNegative * cel.Value) >= 1 Then
+           cel.Interior.Color = RGB(255, 236, 156)
+        ElseIf (iNegative * cel.Value) >= 0.5 Then
+           cel.Interior.Color = RGB(255, 255, 210)
+        ElseIf (iNegative * cel.Value) > -0.5 Then
+           '         cel.Interior.Color = RGB(240, 245, 225)
+           cel.Interior.Color = RGB(255, 255, 255)
+        ElseIf (iNegative * cel.Value) > -1 Then
+           cel.Interior.Color = RGB(217, 243, 213)
+        ElseIf (iNegative * cel.Value) > -1.5 Then
+           cel.Interior.Color = RGB(184, 234, 179)
+        ElseIf (iNegative * cel.Value) > -2 Then
+           cel.Interior.Color = RGB(146, 216, 144)
+        ElseIf (iNegative * cel.Value) > -2.5 Then
+           cel.Interior.Color = RGB(103, 195, 114)
+        ElseIf (iNegative * cel.Value) > -3 Then
+           cel.Interior.Color = RGB(66, 170, 88)
+        ElseIf (iNegative * cel.Value) > -3.5 Then
+           cel.Interior.Color = RGB(34, 140, 61)
+        Else
+           cel.Interior.Color = RGB(13, 97, 40)
+        End If
+    End If
    Next cel
             
 End Sub 'FormatStdResiduals
@@ -2402,14 +2411,6 @@ Sub FromLPtoHistory()
       On Error GoTo 0
    End With
 
-'   strFirstCell = WS.Name & "!pt" & iptName & "FirstDataCell"
-'   Set rngFirstCell = WS.PivotTables("ptECAM1").DataBodyRange.Cells(0, 1)
-'   ActiveWorkbook.Names.Add Name:=strFirstCell, RefersTo:=rngFirstCell
-'
-'   numFields = Range(rngFirstCell, rngFirstCell.Offset(0, -1).End(xlToRight)).Cells.Count
-'   strNumFields = "pt" & iptName & "numFields"
-'   ActiveWorkbook.ActiveSheet.Names.Add Name:=WS.Name & "!" & strNumFields, RefersTo:=numFields
-'
    Call PT_RangeNames
 
    Call HistoryScalesAdjust
@@ -2474,13 +2475,17 @@ Sub HistoryScalesAdjust()
 
          .TickLabels.NumberFormat = "[$-409]ddd, m/d/yyyy"
          .MajorUnitIsAuto = True
+         
          If dblTimePeriodDays < 1461 Then  '4 years
             .MajorUnit = 61
          End If
          If dblTimePeriodDays < 730 Then   '2 years
             .MajorUnit = 31
          End If
-         If dblTimePeriodDays < 31.01 Then
+         If dblTimePeriodDays < 183 Then
+            .MajorUnit = 14
+         End If
+         If dblTimePeriodDays < 61.01 Then
             .MajorUnit = 7
          End If
          If dblTimePeriodDays < 21.01 Then
@@ -2489,9 +2494,6 @@ Sub HistoryScalesAdjust()
          If dblTimePeriodDays < 14.01 Then
             .MajorUnit = 1
          End If
-         '        If dblTimePeriodDays < 7.01 Then
-         '            .TickLabels.NumberFormat = "[$-409]ddd, m/d/yy h:mm AM/PM;@"
-         '        End If
          If dblTimePeriodDays < 4.01 Then
             .TickLabels.NumberFormat = "[$-409]ddd, m/d/yy h:mm AM/PM;@"
             .MajorUnit = 0.5
@@ -2615,15 +2617,16 @@ Sub Outliers(strRemove As String)
    
       Set rngHeaders = Worksheets("Data").Range(Worksheets("Data").Range("C6"), Worksheets("Data").Range("C6").End(xlToRight))
 
-      Set rngStdResids = rngHeaders.Find("Std Resid", LookIn:=xlValues, LookAt:=xlPart)
+      Set rngStdResids = rngHeaders.Find("Std Resid", LookIn:=xlValues, lookat:=xlPart)
       iColsPerPT = Evaluate(ActiveWorkbook.Names("iColsPerPT").Value)
       
       If NameExists("ConfLvlOutlier") Then
          dblConfLvlOutlier = Evaluate(ActiveWorkbook.Names("ConfLvlOutlier").Value)
       Else
-         dblConfLvlOutlier = 0.99
+         dblConfLvlOutlier = 0.995
          ActiveWorkbook.Names.Add Name:="ConfLvlOutlier", RefersToR1C1:=dblConfLvlOutlier
       End If
+      If dblConfLvlOutlier < 0.1 Then dblConfLvlOutlier = 0.995
     
       WS.Activate
       chtObj.Select
@@ -2641,7 +2644,7 @@ Sub Outliers(strRemove As String)
             dblDateHour = Range("B39").Offset(i, (iPT - 1) * iColsPerPT)
             strDateHour = Format(dblDateHour, "m/d/yy  h AM/PM")
             With Worksheets("Data")
-               Set rngDateHour = .Range(.Range("C7"), .Range("C7").End(xlDown)).Offset(0, 18).Find(dblDateHour, LookIn:=xlFormulas, LookAt:=xlWhole)
+               Set rngDateHour = .Range(.Range("C7"), .Range("C7").End(xlDown)).Offset(0, 18).Find(dblDateHour, LookIn:=xlFormulas, lookat:=xlWhole)
             End With
             dblResidValue = rngDateHour.Offset(0, rngStdResids.Column - rngDateHour.Column).Value
 
@@ -2649,15 +2652,15 @@ Sub Outliers(strRemove As String)
                With .Points(i)
                   '                  .MarkerStyle = -4168
                   '                  .MarkerStyle = 1
-                  '                  .MarkerSize = 7
+'                                    .MarkerSize = .MarkerSize + 1
                   .Format.Fill.Visible = msoTrue
                   '                  .Format.Fill.ForeColor.RGB = RGB(112, 48, 160)
                   '                  .Format.Fill.ForeColor.RGB = RGB(0, 176, 80)
                   '                  .Format.Line.Visible = msoFalse
                   .Format.Line.Weight = 1.5
+                  .Format.Line.Weight = 2#
                   .Format.Line.ForeColor.RGB = RGB(0, 190, 0)
                End With
-'               If strRemove = "Remove" Then rngDateHour.Offset(0, -1).Value = "Outlier"
                iCellsPerTimeStamp = Application.WorksheetFunction.CountIf(Range(rngDateHour, rngDateHour.End(xlDown)), "=" & rngDateHour.Value)
                If strRemove = "Remove" Then Range(rngDateHour, rngDateHour.Offset(iCellsPerTimeStamp - 1, 0)).Offset(0, -1).Value = "Outlier"
             End If
@@ -2710,7 +2713,11 @@ Sub OutliersNoHighlight()
    End If
 End Sub 'OutliersNoHighlight
 
-Sub SEMtracking()
+Sub CallSEMtracking()
+    Call SEMtracking("Base", "AutomateSEMtrack")
+End Sub
+
+Sub SEMtracking(Optional strBasePostSvgs As String, Optional strAutomateSEMtrack As String)
 '  Called from UI
 '  Calls the following:
    '  CreateLoadProfile
@@ -2719,80 +2726,186 @@ Sub SEMtracking()
    'gh November 2015 added error handling and suspend
    On Error GoTo ErrorHandler
    Const csProc As String = "SEMtracking"
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
+   Dim strMsg As String
+   Dim strMsgTitle As String
+   Dim strWSname As String
    Dim rngTable As Range
    Dim cel As Range
    Dim strStdResid As String
    Dim rngHeaders As Range
    Dim rngStdResids As Range
    Dim strFuel As String
+   Dim pivFld As PivotField
+   Dim slicerItm As SlicerItem
+   Dim slCache As SlicerCache
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
+   If SheetExists("pt1") = True Then gbIsECAM = True
+    
+   If Not gbIsECAM Then
+      GoTo ProcExit
+   End If
+   
    If NameExists("strNrmlzBillingData") Then
       strNrmlzBillingData = Evaluate(ActiveWorkbook.Names("strNrmlzBillingData").Value)
    Else
       strNrmlzBillingData = "No"
    End If
-   Call CreateLoadProfile(csProc)
-    
    strMV_DaytypeOrOccupancy = Evaluate(ActiveWorkbook.Names("mvDaytypeOrOccupancy").Value)
-   With ActiveSheet.PivotTables("ptECAM1")
-      .PivotFields("Time").Orientation = xlPageField
-      .PivotFields("Day").Orientation = xlPageField
-      If strMV_DaytypeOrOccupancy = "Occ" Then
-         .PivotFields("Hour").Orientation = xlColumnField
-      End If
-      .PivotFields("Date").Orientation = xlRowField
-      If strNrmlzBillingData <> "NrmlzBillingData" Then
-         .PivotFields("Date").NumberFormat = "ddd, m/d/yyyy;@"
-      End If
-      '      .PivotFields("DateRng").CurrentPage = strBasePost
-      Set rngTable = .DataBodyRange
+
+   With Worksheets("Data")
+      Set rngHeaders = .Range(.Range("C6"), .Range("C6").End(xlToRight))
    End With
-   
-   If Right(rngData.Value, 9) = "Std Resid" Then
-      Call FormatStdResiduals(rngTable)
-      With ActiveSheet.PivotTables("ptECAM1")
-         .DataFields(.DataFields(1).Name).NumberFormat = "#,##0.00"
-      End With
-   Else
-      With ActiveSheet.PivotTables("ptECAM1")
-         .DataFields(.DataFields(1).Name).Orientation = xlHidden
-         
-         '  Need to find "Std Resid" field to use as temporary DataField ******************************
-         '  Issue: There could be more than 1 "Std Resid" field! ******************************
-         With Worksheets("Data")
-            Set rngHeaders = .Range(.Range("C6"), .Range("C6").End(xlToRight))
-         End With
       
-         strFuel = Evaluate(ActiveWorkbook.Names("strFuel").Value)
-         Set rngStdResids = rngHeaders.Find(strFuel & " Std Resid", LookIn:=xlValues)
-         .AddDataField .PivotFields(rngStdResids.Value), "Avg " & rngStdResids.Value, xlAverage
-         Call FormatStdResiduals(rngTable)
-'         Call FormatStdResidualsInterimAndPost(rngTable)  'This is available to give StdResiduals coloring appropriate for post, rather than all green.
-         .DataFields(.DataFields(1).Name).Orientation = xlHidden
-         .AddDataField .PivotFields(rngData.Cells(1, 1).Value), "Avg " & rngData.Cells(1, 1).Value, xlAverage
-         .DataFields(.DataFields(1).Name).NumberFormat = "#,##0"
-      End With
+   If NameExists("strFuel") Then gsFuel = Evaluate(ActiveWorkbook.Names("strFuel").Value)
+   If NameExists("gsFuel") Then gsFuel = Evaluate(ActiveWorkbook.Names("gsFuel").Value)
+   If strAutomateSEMtrack = "AutomateSEMtrack" And Len(gsFuel) > 0 Then
+      Set rngData = rngHeaders.Find(gsFuel & " Residual", LookIn:=xlValues)
    End If
-   Columns("C").ColumnWidth = 12.5
-   Columns("D:Z").EntireColumn.AutoFit
+   
+   strWSname = "PerfTracking"
+   If SheetExists(strWSname) Then Worksheets(strWSname).Delete
+   
+'   Call CreateLoadProfile(csProc)
+'   Worksheets("SEMtracking").Name = "PerfTracking"
+
+'Call SuspendEnd(csProc)
+   If rngData Is Nothing Then
+       Worksheets("Data").Activate
+      Application.ScreenUpdating = True
+      UserForm8LPdata.Show
+   End If
+    Application.ScreenUpdating = False
 
    If Not rngData Is Nothing Then
-      Range("A1").Select
-   End If    'Not rngdata Is Nothing Then
+      Set rngHeaders = Worksheets("Data").Range(Worksheets("Data").Range("C6"), Worksheets("Data").Range("C6").End(xlToRight))
+      If Intersect(rngData, rngHeaders) Is Nothing Or rngData.Rows.Count > 1 Then
+         strMsg = "Select just the headers for the points you want, not multiple rows."
+         strMsgTitle = "Error in Point Selection"
+         MsgBox strMsg, , strMsgTitle
+         UserForm8LPdata.Show
+         If Not rngData Is Nothing Then
+            If rngData.Rows.Count > 1 Then
+               Set rngData = Nothing
+               strMsgTitle = "Unknown Error in " & csProc & "."
+               strMsg = "Make sure your data and selection is OK, then try again."
+               strMsg = strMsg & vbCrLf & "Review the ECAM documentation and make sure you have done things per the instruction."
+               strMsg = strMsg & vbCrLf & "If you have persistent trouble, check where you obtained ECAM for a newer version."
+               MsgBox strMsg, , strMsgTitle
+               GoTo ProcExit
+            End If
+         End If
+      End If
 
+'Call SuspendStart
+
+        Worksheets.Add
+        strWSname = "PerfTracking"
+        ActiveSheet.Name = strWSname
+        ActiveWindow.DisplayGridlines = False
+        
+        ActiveWorkbook.Worksheets("pt1").PivotTables(1).PivotCache. _
+           CreatePivotTable TableDestination:=Worksheets(strWSname).Range("B26"), _
+           TableName:="ptECAM1" ', DefaultVersion:=xlPivotTableVersion10
+           
+        With ActiveSheet.PivotTables("ptECAM1")
+           .ColumnGrand = False
+           .HasAutoFormat = False
+           .RowGrand = False
+           On Error Resume Next
+           .RowAxisLayout xlTabularRow
+           On Error GoTo ErrorHandler
+        End With
+    
+       With ActiveSheet.PivotTables("ptECAM1")
+    '      .PivotFields("Time").Orientation = xlHidden
+    '      .PivotFields("Day").Orientation = xlHidden
+          If strMV_DaytypeOrOccupancy = "Occ" Then
+             .PivotFields("Hour").Orientation = xlColumnField
+          End If
+          With .PivotFields("Date")
+            .Orientation = xlRowField
+            .AutoSort xlDescending, "Date"
+          End With
+          If strNrmlzBillingData <> "NrmlzBillingData" Then
+             .PivotFields("Date").NumberFormat = "ddd, m/d/yyyy;@"
+          End If
+    '            .PivotFields("DateRng").CurrentPage = strBasePost
+          Set rngTable = .DataBodyRange
+       End With
+       
+       If Right(rngData.Value, 9) = "Std Resid" Then
+          Call FormatStdResiduals(rngTable)
+          With ActiveSheet.PivotTables("ptECAM1")
+             .DataFields(.DataFields(1).Name).NumberFormat = "#,##0.00"
+          End With
+       Else
+          With ActiveSheet.PivotTables("ptECAM1")
+''''''             .DataFields(.DataFields(1).Name).Orientation = xlHidden
+             
+             '  Need to find "Std Resid" field to use as temporary DataField ******************************
+             '  Issue: There could be more than 1 "Std Resid" field! ******************************
+             Set rngStdResids = rngHeaders.Find(gsFuel & " Std Resid", LookIn:=xlValues)
+             .AddDataField .PivotFields(rngStdResids.Value), "Avg " & rngStdResids.Value, xlAverage
+             Set rngTable = .DataBodyRange
+             Call FormatStdResiduals(rngTable)
+    '         Call FormatStdResidualsInterimAndPost(rngTable)  'This is available to give StdResiduals coloring appropriate for post, rather than all green.
+             .DataFields(.DataFields(1).Name).Orientation = xlHidden
+             .AddDataField .PivotFields(rngData.Cells(1, 1).Value), "Avg " & rngData.Cells(1, 1).Value, xlAverage
+             .DataFields(.DataFields(1).Name).NumberFormat = "#,##0"
+             
+          End With
+       End If
+    '   Columns("C").ColumnWidth = 12.5
+        Columns("D:Z").EntireColumn.AutoFit
+        Columns("C").ColumnWidth = Columns("D").ColumnWidth
+    
+       If Not rngData Is Nothing Then
+          Range("A1").Select
+       End If    'Not rngdata Is Nothing Then
+       
+        ActiveWindow.Zoom = 60
+        Range("A1").Select
+        ActiveWindow.SmallScroll Down:=24
+        Range("AA26").Select
+        ActiveWindow.DisplayGridlines = False
+        
+        For Each slCache In ActiveWorkbook.SlicerCaches
+            If slCache.Name = "Slicer_DateRng" Then slCache.Delete
+        Next slCache
+        ActiveWorkbook.SlicerCaches.Add2(ActiveSheet.PivotTables("ptECAM1"), "DateRng") _
+            .Slicers.Add ActiveSheet, , "DateRng", "DateRng", Range("AB26").Top, Range("AB26").Left, 144, 210
+    '    ActiveWorkbook.SlicerCaches.Add2(ActiveSheet.PivotTables("ptECAM1"), "Daytype") _
+    '        .Slicers.Add ActiveSheet, , "Daytype", "Daytype", Range("AE26").Top, Range("AE26").Left, 144, 210
+    '    ActiveWorkbook.SlicerCaches.Add2(ActiveSheet.PivotTables("ptECAM1"), "Weekday") _
+    '        .Slicers.Add ActiveSheet, , "Weekday", "Weekday", Range("AH26").Top, Range("AH26").Left, 144, 210
+            
+        If strBasePostSvgs = "Base" Then
+            With ActiveWorkbook.SlicerCaches("Slicer_DateRng")
+                .SlicerItems("Baseline").Selected = True
+                For Each slicerItm In .SlicerItems
+                    If slicerItm.Name <> "Baseline" Then slicerItm.Selected = False
+                Next slicerItm
+            End With
+        End If
+    End If
+    
+    Call SEMtrack_Key
+    Range("AA26").Select
+   
 ProcExit:
    On Error Resume Next
    Set rngData = Nothing
-   'Application.ScreenUpdating = True
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Set rngTable = Nothing
    Set cel = Nothing
    Set rngStdResids = Nothing
    Set rngHeaders = Nothing
+   Set slCache = Nothing
+   Set slicerItm = Nothing
    Exit Sub
 
 ErrorHandler:
@@ -2800,7 +2913,43 @@ ErrorHandler:
    Call ShowError("Error in " & csProc & ". " & err.Number & ":" & err.Description, vbOKOnly, "", 0)
    Resume ProcExit
    Resume
-End Sub 'CreateLPbyDay
+End Sub 'SEMtracking
+
+Sub SEMtrack_Key()
+    Range("AF26").Font.Bold = True
+    Range("AF26").Value = "Color Key"
+    Range("AF27").Value = "Std. Residual"
+    Range("AF28").Value = "Deviation from Expected"
+    Range("AF26:AG28").HorizontalAlignment = xlCenterAcrossSelection
+    Range("AF29").Value = "From"
+    Range("AG29").Value = "To"
+    Range("AF29:AG29").HorizontalAlignment = xlCenter
+    
+    Range("AH30").Value = "  High Use"
+    Range("AH45").Value = "  Low Use"
+   
+    Range("AF30").Value = 3.5
+    Range("AG30").Value = 1000
+    Range("AF31:AF37").FormulaR1C1 = "=R[-1]C-0.5"
+    Range("AG31:AG37").FormulaR1C1 = "=RC[-1]+0.499"
+    
+    Range("AF38").Value = 0
+    Range("AF39:AF45").FormulaR1C1 = "=R[-1]C-0.5"
+    Range("AG38:AG44").FormulaR1C1 = "=RC[-1]-.499"
+    Range("AG45").Value = -1000
+    
+    Range("AF30:AG45").Formula = Range("AF30:AG45").Value
+    Range("AF30:AG45").NumberFormat = ("0.000")
+    Range("AG30,AG45").NumberFormat = ("#,##0.")
+    
+    Columns("AF:AG").ColumnWidth = 7
+    Call FormatStdResiduals(Range("AF30:AG45"))
+    
+    Range("AF30:AG30").Font.Color = RGB(255, 255, 255)
+    Range("AF45:AG45").Font.Color = RGB(255, 255, 255)
+    
+    
+End Sub
 
 Sub SurfaceChartColors()
 '  Called by ContourChart
@@ -2831,47 +2980,6 @@ Sub SurfaceChartColors()
    'Application.ScreenUpdating = True
 
 End Sub 'StdResidChartColors
-
-Sub SurfaceChartColorsBAK()
-'  Was called by ContourChart. Now not called.
-'  Update uses RGB instead of ColorIndex.
-'  Update uses Dark Green to White To Dark Red instead of just White to Dark Red.
-'  Makes no calls
-
-   ' Requires Colors from DefaultColorPalette5.xls
-
-   Application.ScreenUpdating = False
-   On Error Resume Next
-
-   With ActiveChart.Legend
-      .LegendEntries(1).LegendKey.Interior.ColorIndex = 2
-      .LegendEntries(2).LegendKey.Interior.ColorIndex = 34
-      .LegendEntries(3).LegendKey.Interior.ColorIndex = 19
-      .LegendEntries(4).LegendKey.Interior.ColorIndex = 14
-      .LegendEntries(5).LegendKey.Interior.ColorIndex = 36
-      .LegendEntries(6).LegendKey.Interior.ColorIndex = 6
-      .LegendEntries(7).LegendKey.Interior.ColorIndex = 44
-      .LegendEntries(8).LegendKey.Interior.ColorIndex = 7
-      .LegendEntries(9).LegendKey.Interior.ColorIndex = 45
-      .LegendEntries(10).LegendKey.Interior.ColorIndex = 46
-      .LegendEntries(11).LegendKey.Interior.ColorIndex = 11
-
-      .LegendEntries(12).LegendKey.Interior.ColorIndex = 51
-
-      .LegendEntries(13).LegendKey.Interior.ColorIndex = 5
-      .LegendEntries(14).LegendKey.Interior.ColorIndex = 13
-      .LegendEntries(15).LegendKey.Interior.ColorIndex = 30
-      .LegendEntries(16).LegendKey.Interior.ColorIndex = 54
-   End With
-
-   On Error GoTo 0
-   'Application.ScreenUpdating = True
-
-End Sub 'SurfaceChartColors
-
-Sub TestFormatStdResiduals()
-   Call FormatStdResiduals(Selection)
-End Sub
 
 Sub TestObjectSelections()
    Dim Obj As Object

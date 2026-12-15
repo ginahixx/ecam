@@ -36,9 +36,9 @@ On Error GoTo ErrorHandler
     Dim strMsg As String
     Dim strMsgTitle As String
     Dim rngHeaders As Range
-    Dim blocalsuspend As Boolean
+    Dim bLocalSuspend As Boolean
 
-    blocalsuspend = Not gbSuspended
+    bLocalSuspend = Not gbSuspended
     If Not gbSuspended Then Call SuspendStart
     'gh commented after adding suspend
 '    lngCalcSetting = Application.Calculation
@@ -106,7 +106,7 @@ On Error GoTo ErrorHandler
 ProcExit:
     On Error Resume Next
 
-    If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+    If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
     Application.Calculate   'gh needed?
 '    Application.Calculation = lngCalcSetting
 '
@@ -169,9 +169,9 @@ On Error GoTo ErrorHandler
     Const csProc As String = "MetricsDaytypeOccupancyR"
     
     Dim rngHeaders As Range
-    Dim blocalsuspend As Boolean
+    Dim bLocalSuspend As Boolean
 
-    blocalsuspend = Not gbSuspended
+    bLocalSuspend = Not gbSuspended
     If Not gbSuspended Then Call SuspendStart
 
     If Not IsEcamWkb Then
@@ -227,7 +227,7 @@ On Error GoTo ErrorHandler
 ProcExit:
     On Error Resume Next
     Set rngData = Nothing
-    If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+    If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
     Exit Sub    'MetricsDaytypeOccupancy
 
 ErrorHandler:
@@ -258,9 +258,9 @@ On Error GoTo ErrorHandler
     Const csProc As String = "MetricsDaytypeMonthYrB"
     
     Dim rngHeaders As Range
-    Dim blocalsuspend As Boolean
+    Dim bLocalSuspend As Boolean
 
-    blocalsuspend = Not gbSuspended
+    bLocalSuspend = Not gbSuspended
     If Not gbSuspended Then Call SuspendStart
     'lngCalcSetting = Application.Calculation
     'Application.Calculation = xlCalculationManual
@@ -305,7 +305,7 @@ On Error GoTo ErrorHandler
 ProcExit:
     On Error Resume Next
     Set rngData = Nothing
-    If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+    If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
     Exit Sub 'MetricsDaytypeMonthYrB
 
 ErrorHandler:
@@ -335,9 +335,9 @@ On Error GoTo ErrorHandler
     Const csProc As String = "MetricsOccupancyMonthYrB"
     
     Dim rngHeaders As Range
-    Dim blocalsuspend As Boolean
+    Dim bLocalSuspend As Boolean
 
-    blocalsuspend = Not gbSuspended
+    bLocalSuspend = Not gbSuspended
     If Not gbSuspended Then Call SuspendStart
     If Not IsEcamWkb Then
         Call NotECAMworkbook
@@ -379,7 +379,7 @@ On Error GoTo ErrorHandler
 ProcExit:
     On Error Resume Next
     Set rngData = Nothing
-    If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+    If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
 
     Exit Sub 'MetricsOccupancyMonthYrB
 
@@ -437,9 +437,11 @@ Sub MAPE(strPeriod As String, Optional strAutomate As Variant = "Manual")
    
    Dim rngPT As Range
    Dim iFldCount As Integer
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
+   Dim rngModeled As Range
+   Dim rngHeaders As Range
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
    If Not IsEcamWkb Then
       Call NotECAMworkbook
@@ -452,10 +454,16 @@ Sub MAPE(strPeriod As String, Optional strAutomate As Variant = "Manual")
       UserForm8_MAPE.Show
    Else
       If strNrmlzBillingData <> "NrmlzBillingData" Then
-         Set rngData = Worksheets("Data").Range("W6:X6")
+'          Set rngData = Worksheets("Data").Range("W6:X6")
+          Set rngData = Worksheets("Data").Range("W6")
       Else
-         Set rngData = Worksheets("Data").Range("Y6:Z6")
+         Set rngData = Worksheets("Data").Range("Y6")
       End If
+      With Worksheets("Data")
+         Set rngHeaders = .Range(.Range("C6"), .Range("C6").End(xlToRight))
+         Set rngModeled = rngHeaders.Find(rngData.Value & " Modeled")
+         Set rngData = Union(rngData, rngModeled)
+      End With
    End If
 
    If Not rngData Is Nothing Then
@@ -479,6 +487,7 @@ Sub MAPE(strPeriod As String, Optional strAutomate As Variant = "Manual")
       
       With ActiveSheet.PivotTables("ptECAM1")
          .RowAxisLayout xlTabularRow
+         .ShowValuesRow = True
          With .PivotFields("MonthYr")
             .Orientation = xlRowField
             .Position = 1
@@ -519,7 +528,9 @@ Sub MAPE(strPeriod As String, Optional strAutomate As Variant = "Manual")
 ProcExit:
    On Error Resume Next
    Set rngData = Nothing
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   Set rngModeled = Nothing
+   Set rngHeaders = Nothing
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub 'MAPE
 
 ErrorHandler:
@@ -536,12 +547,12 @@ ErrorHandler:
    End If
 
    'Set rngData = Nothing
-   Set rngHeaders = Nothing
+'   Set rngHeaders = Nothing
    'Application.Calculation = lngCalcSetting
    'Application.ScreenUpdating = True
    Resume ProcExit
    Resume
-End Sub    'MetricsMAPE
+End Sub    'MAPE
 
 Sub Benchmarks()
 

@@ -90,7 +90,7 @@ Sub CombineTableIntoList()
 '   rng.Sort key1:=Range("A2"), order1:=xlDescending, _
 '      Key2:=Range("B2"), Order2:=xlDescending, HEADER:=xlYes
              
-   Range(Range("A1"), Range("A1").End(xlDown)).Offset(0, 2).Insert shift:=xlToRight
+   Range(Range("A1"), Range("A1").End(xlDown)).Offset(0, 2).Insert Shift:=xlToRight
    Range("A1").Offset(0, 2).Value = "DateTime"
    Set rng = Range(Range("A2"), Range("A1").End(xlDown)).Offset(0, 2)
    rng.FormulaR1C1 = "=RC[-2]+RC[-1]"
@@ -109,7 +109,7 @@ End Sub
 Sub TestNewSort()
    Dim rng As Range
    
-   Range(Range("A1"), Range("A1").End(xlDown)).Offset(0, 2).Insert shift:=xlToRight
+   Range(Range("A1"), Range("A1").End(xlDown)).Offset(0, 2).Insert Shift:=xlToRight
    Range("A1").Offset(0, 2).Value = "DateTime"
    Set rng = Range(Range("A2"), Range("A1").End(xlDown)).Offset(0, 2)
    rng.FormulaR1C1 = "=RC[-2]+RC[-1]"

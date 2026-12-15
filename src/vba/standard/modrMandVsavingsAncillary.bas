@@ -19,6 +19,11 @@ Attribute VB_Name = "modrMandVsavingsAncillary"
 Option Explicit
 
 Sub ModelProjection(strBasePost As String, Optional strAutomate As Variant = "Manual")
+'      Calls PrepRegressRanges 'Sets VBA names for cells and ranges
+'       Calls StdErrorCalcsLow based on IF statement
+'       Calls StdErrorCalcsMid based on IF statement
+'       Calls StdErrorCalcsHigh based on IF statement
+
    
    On Error GoTo ErrorHandler
    Const csProc As String = "ModelProjection"
@@ -70,19 +75,23 @@ Sub ModelProjection(strBasePost As String, Optional strAutomate As Variant = "Ma
       If (1 * Left(strModelType(iPT), 1)) >= 3 Then Call StdErrorCalcsLow
       If (1 * Left(strModelType(iPT), 1)) >= 5 Then Call StdErrorCalcsMid
       If (1 * Left(strModelType(iPT), 1)) >= 3 Then Call StdErrorCalcsHigh
+      If strMV_FormulasToValues = "Yes" Then
+          Set rng = rngFirstRegressEqn(iPT)
+          Range(rng, rng.Offset(15, 3)).FormulaR1C1 = Range(rng, rng.Offset(15, 3)).Value
+      End If
    Next iPT
     
    iPT = 1
     
    iRowsVer = 65528
-   If Val(Application.Version) >= 12 Then
+   If Val(Val(Application.Version)) >= 12 Then
       If InCompatibilityMode = False Then iRowsVer = gclngXLMaxRows '999990
    End If
     
-   Set WS = Worksheets("Data")
-   Set rng = WS.Range(WS.Range("C6"), WS.Range("C6").End(xlToRight))
-   Set rngComboCats = rng.Find("ComboCats")
-   Set rng = WS.Range(WS.Range("C6"), WS.Range("C" & iRowsVer).End(xlUp))
+'   Set WS = Worksheets("Data")
+'   Set rng = WS.Range(WS.Range("C6"), WS.Range("C6").End(xlToRight))
+'   Set rngComboCats = rng.Find("ComboCats")
+'   Set rng = WS.Range(WS.Range("C6"), WS.Range("C" & iRowsVer).End(xlUp))
     
    Worksheets(strWSmodelSumry).Activate
    
@@ -101,7 +110,6 @@ Sub ModelProjection(strBasePost As String, Optional strAutomate As Variant = "Ma
    Else
         strFormula = "=MAX(0,"
    End If
-'   strFormula = "=MAX(0,"
    strFormula = strFormula & " IF(OR(" & strModelTypePeriod & "=""2p""," & strModelTypePeriod & "=""1P Mean"")," & Chr(10)
    strFormula = strFormula & "INDIRECT(""" & strWSmodel & "!InterceptAll""&nPT)+INDIRECT(""" & strWSmodel & "!SlopeAll""&nPT)*RC4," & Chr(10)
    strFormula = strFormula & "IF(RC4<=INDIRECT(""" & strWSmodel & "!TempLow""&nPT),INDIRECT(""" & strWSmodel & "!InterceptLow""&nPT)+INDIRECT(""" & strWSmodel & "!SlopeLow""&nPT)*RC4," & Chr(10)
@@ -110,13 +118,12 @@ Sub ModelProjection(strBasePost As String, Optional strAutomate As Variant = "Ma
    If Not bAllowNeg Then
         strFormula = strFormula & ")"
    End If
-
-    
+   
 With rngModeledData(1)
       ' Formula for adjusted modeled value (e.g. projected baseline)
       .FormulaR1C1 = strFormula
       .Locked = True
-      .Cells(0).Value = "Baseline"
+      .Cells(0).Value = "Modeled"
       .NumberFormat = "#,##0"
 '      ActiveSheet.Calculate
 '      .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
@@ -181,6 +188,8 @@ On Error GoTo ErrorHandler
     End If
     
     Columns("C").ColumnWidth = 22
+    Columns("E").ColumnWidth = 12
+    
 
 ProcExit:
     On Error Resume Next

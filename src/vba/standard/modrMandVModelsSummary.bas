@@ -21,10 +21,22 @@ Option Explicit
 Sub BaseSumry()
    Dim strPrompt As String
    Dim strTitle As String
+   Dim strWSname As String
+   
+   
    
    If SheetExistsPartial("BaseBy") Then
+      If NameExists("strNrmlzBillingData") Then
+        strNrmlzBillingData = Evaluate(ActiveWorkbook.Names("strNrmlzBillingData").Value)
+      Else
+        strNrmlzBillingData = "No"
+      End If
+      
       ModelSumry ("Base")
+      strWSname = ActiveSheet.Name
       Call BaselinePrecisionCheck
+      If strNrmlzBillingData <> "NrmlzBillingData" And boolEVOmodelsOnly <> True Then Call SEMtracking("Base", "AutomateSEMtrack")
+      Worksheets(strWSname).Activate
       Call TabColorsMandV
    Else
       strPrompt = "Baseline models don't exist." & vbCrLf & "You must create a baseline model before summarizing it."
@@ -36,10 +48,20 @@ End Sub
 Sub PostSumry()
    Dim strPrompt As String
    Dim strTitle As String
+   Dim strWSname As String
    
    If SheetExistsPartial("PostBy") Then
+      If NameExists("strNrmlzBillingData") Then
+        strNrmlzBillingData = Evaluate(ActiveWorkbook.Names("strNrmlzBillingData").Value)
+      Else
+        strNrmlzBillingData = "No"
+      End If
+      
       ModelSumry ("Post")
+      strWSname = ActiveSheet.Name
       Range(rngFirstRegressEqn(iPT).Offset(5, -1), rngFirstRegressEqn(iPT).Offset(6, 1)).Clear
+      If strNrmlzBillingData <> "NrmlzBillingData" Then Call SEMtracking("Post", "AutomateSEMtrack")
+      Worksheets(strWSname).Activate
       Call TabColorsMandV
    Else
       strPrompt = "Post models don't exist." & vbCrLf & "You must create a post model before summarizing it."
@@ -59,7 +81,7 @@ Function ModelSumry(strBasePost As String, Optional strAutomate As Variant = "Ma
    Dim rngPT As Range
    Dim strPTfirstCell As String
    Dim pvtFld As PivotField
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    Dim chtObj As ChartObject
    Dim WS As Worksheet
    Dim nLastRowData As Long
@@ -79,21 +101,16 @@ Function ModelSumry(strBasePost As String, Optional strAutomate As Variant = "Ma
    
    dblTimeStart = Now
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
-'   If SheetExists("pt1") = False Then
-'      Call SetupFirstPT
-'   Else
-'      gbIsECAM = True
-'   End If
    If SheetExists("pt1") = True Then gbIsECAM = True
     
    If Not gbIsECAM Then
       GoTo ProcExit
    End If
 
-   'strMV_DaytypeOrOccupancy holds either "Dtype" (or its parent), "Occ", or "Hour" to define the PageField to vary in the PivotTables
+   'strMV_DaytypeOrOccupancy holds either "Dtype" (or its parent) or "Occ" to define the PageField to vary in the PivotTables
    'strMV_DaytypeOrOccupancy is set by the response to UserFormDaytypeOrOccupancy
    'strMV_TimeBasis is also set by the response to UserFormDaytypeOrOccupancy
    strMV_DaytypeOrOccupancy = Evaluate(ActiveWorkbook.Names("mvDaytypeOrOccupancy").Value)
@@ -172,13 +189,12 @@ Function ModelSumry(strBasePost As String, Optional strAutomate As Variant = "Ma
    If strNrmlzBillingData <> "No" Then
       iRowMandVPT = Evaluate(ActiveWorkbook.Names("iRowMandVPT").Value)
       Set rngPT = Range(Range("B" & iRowMandVPT + 1).Offset(0, 4), Range("B" & iRowMandVPT + 1).Offset(0, 13))
-'      Set rngPT = Union(Range(Range("B" & iRowMandVPT + 1).Offset(0, 4), Range("B" & iRowMandVPT + 1).Offset(0, 5)), Range(Range("B" & iRowMandVPT + 1).Offset(0, 9), Range("B" & iRowMandVPT + 1).Offset(0, 13)))
       rngPT.FormulaR1C1 = "=" & strBasePost & "By" & strMV_DaytypeOrOccupancy & gsFuel & "!RC[-1]"
       
    End If
    
    iRowsVer = 65528
-   If Val(Application.Version) >= 12 Then
+   If Val(Val(Application.Version)) >= 12 Then
       If InCompatibilityMode = False Then iRowsVer = gclngXLMaxRows
    End If
 
@@ -196,8 +212,8 @@ Function ModelSumry(strBasePost As String, Optional strAutomate As Variant = "Ma
       strFuel = Evaluate(ActiveWorkbook.Names("strFuel").Value)
       
       With WS
-         iColFuel = .Range(.Range("V6"), .Range("V6").End(xlToRight)).Find(strFuel, LookIn:=xlValues, LookAt:=xlPart).Column
-         iColDIP = .Range(.Range("V6"), .Range("V6").End(xlToRight)).Find("Days in Period", LookIn:=xlValues, LookAt:=xlPart).Column
+         iColFuel = .Range(.Range("V6"), .Range("V6").End(xlToRight)).Find(strFuel, LookIn:=xlValues, lookat:=xlPart).Column
+         iColDIP = .Range(.Range("V6"), .Range("V6").End(xlToRight)).Find("Days in Period", LookIn:=xlValues, lookat:=xlPart).Column
       End With
       
       iColDiff = iColFuel - iColDIP
@@ -217,13 +233,10 @@ Function ModelSumry(strBasePost As String, Optional strAutomate As Variant = "Ma
             "=INDEX(IF(NOT(ISBLANK(Data!R7C" & iColFuel & ":R" & nLastRowData & "C" & iColFuel & ")),Data!R7C" & iColDIP & ":R" & nLastRowData & "C" & iColDIP & ",""""),MATCH(RC2,IF(NOT(ISBLANK(Data!R7C" & iColFuel & ":R" & nLastRowData & "C" & iColFuel & ")),Data!R7C3:R" & nLastRowData & "C3,""""),0))"
          .Offset(1, 8).AutoFill destination:=Range(.Offset(1, 0), .End(xlDown)).Offset(0, 8)
             
-'         .Offset(1, 9).FormulaArray = _
-'            "=INDEX(IF(NOT(ISBLANK(Data!R7C" & iColFuel & ":R90C" & iColFuel & ")),Data!R7C" & iColFuel & ":R90C" & iColFuel & ",""""),MATCH(RC2,IF(NOT(ISBLANK(Data!R7C" & iColFuel & ":R90C" & iColFuel & ")),Data!R7C3:R" & nLastRowData & "C3,""""),0))"
          .Offset(1, 9).FormulaR1C1 = "=RC[-8]*RC[-1]"
          .Offset(1, 9).AutoFill destination:=Range(.Offset(1, 0), .End(xlDown)).Offset(0, 9)
         
          Range(.Offset(1, 0), .End(xlDown)).Offset(0, 10).FormulaR1C1 = "=RC[-8]*RC[-2]"
-'         Range(.Offset(1, 0), .End(xlDown)).Offset(0, 11).FormulaR1C1 = "=RC[-1]-RC[-2]"
          Range(.Offset(1, 0), .End(xlDown)).Offset(0, 11).FormulaR1C1 = "=RC[-2]-RC[-1]"
          Range(.Offset(1, 9), .End(xlDown).Offset(0, 11)).NumberFormat = "#,##0"
          
@@ -232,8 +245,6 @@ Function ModelSumry(strBasePost As String, Optional strAutomate As Variant = "Ma
       End With
    End If
    
-'   Call PT_RangeNames
-   
    With ActiveSheet
       .Names.Add "DateTimes" & iPT, RefersTo:="=pt" & iPT & "Field0Category"
       .Names.Add "xVals" & iPT, RefersTo:="=pt" & iPT & "Field01"
@@ -241,6 +252,8 @@ Function ModelSumry(strBasePost As String, Optional strAutomate As Variant = "Ma
       .Names.Add "yVals" & iPT, RefersTo:="=pt" & iPT & "Field02"
    End With
     
+   Call SetPrePostPageField(strBasePost, ActiveSheet.Name)  'This Filters for Baseline or Post Period Data Only
+   iPT = 1
    Call PrepRegressRangesSumry 'Sets VBA names for cells and ranges
    ActiveSheet.Names.Add "nPrime" & iPT, RefersTo:="=" & rngFirstRegressEqn(iPT).Offset(19, 0).Address
     
@@ -253,7 +266,6 @@ Function ModelSumry(strBasePost As String, Optional strAutomate As Variant = "Ma
     
    With rngResids(1)
       ' Formula for residuals
-'      .FormulaR1C1 = "=RC[-1]-RC[-2]"
       .FormulaR1C1 = "=RC[-2]-RC[-1]"
       .Locked = True
       .Cells(0).Value = "Residual"
@@ -262,7 +274,7 @@ Function ModelSumry(strBasePost As String, Optional strAutomate As Variant = "Ma
    
    Call PT_RangeNames
    
-   Call SetPrePostPageField(strBasePost, ActiveSheet.Name)  'This Filters for Baseline Data Only
+''''''''''   Call SetPrePostPageField(strBasePost, ActiveSheet.Name)  'This Filters for Baseline or Post Period Data Only
    iPT = 1
    Set rngFirstDataCell(iPT) = Evaluate(ActiveSheet.Names("pt" & iPT & "FirstDataCell").RefersTo)
    Set rngFirstRegressEqn(iPT) = rngFirstDataCell(iPT).Offset(-36, -1)
@@ -270,7 +282,7 @@ Function ModelSumry(strBasePost As String, Optional strAutomate As Variant = "Ma
    
    If Not NameExists("mPoints") Then
       If strNrmlzBillingData <> "NrmlzBillingData" Then
-         If strMV_DaytypeOrOccupancy = "Occupancy" Or strMV_DaytypeOrOccupancy = "Hour" Then
+         If strMV_DaytypeOrOccupancy = "Occupancy" Or strMV_DaytypeOrOccupancy = "Occ" Then
             ActiveWorkbook.Names.Add "mPoints", RefersToR1C1:=8760
          Else
             ActiveWorkbook.Names.Add "mPoints", RefersToR1C1:=365
@@ -281,10 +293,13 @@ Function ModelSumry(strBasePost As String, Optional strAutomate As Variant = "Ma
    End If 'Not NameExists("mPoints")
    ActiveSheet.Names.Add "mPoints" & iPT, RefersTo:=Evaluate(ActiveWorkbook.Names("mPoints").Value)
    
-   '   Set rngFirstDataCell(iPT) = Evaluate(ActiveSheet.Names("pt" & iPT & "FirstDataCell").RefersTo)
-   
    Call FormulasAllData1
    Call RegressionDataRanges
+   
+   If strMV_DaytypeOrOccupancy = "Occ" Then
+      Call RegressionDataChangesSumry
+   End If
+    
    Call RegressionDataRanges2
    Call FormulasAllSumryData2(strBasePost)
    Call StdErrorLabels
@@ -296,32 +311,36 @@ Function ModelSumry(strBasePost As String, Optional strAutomate As Variant = "Ma
    
    Set rngFirst = Range("E7")
    ActiveSheet.Columns("A:D").EntireColumn.AutoFit
-   dblColWidth = 2.5 + Len(Round(rngFirst, 0))
-   If 2.5 + Len(Round(rngFirst.Offset(1, 0), 0)) > dblColWidth Then dblColWidth = 2.5 + Len(Round(rngFirst.Offset(1, 0), 0))
-   If Len(rngFirst.Offset(4, 0)) > dblColWidth Then dblColWidth = Len(rngFirst.Offset(4, 0))
-   If Len(rngFirst.Offset(7, 0)) > dblColWidth Then dblColWidth = Len(rngFirst.Offset(7, 0))
+'   dblColWidth = 2.5 + Len(Round(rngFirst, 0))
+'   If 2.5 + Len(Round(rngFirst.Offset(1, 0), 0)) > dblColWidth Then dblColWidth = 2.5 + Len(Round(rngFirst.Offset(1, 0), 0))
+'   If Len(rngFirst.Offset(4, 0)) > dblColWidth Then dblColWidth = Len(rngFirst.Offset(4, 0))
+'   If Len(rngFirst.Offset(7, 0)) > dblColWidth Then dblColWidth = Len(rngFirst.Offset(7, 0))
+   dblColWidth = 2.5 + Len(Round(rngFirst.Value, 0))
+   If 2.5 + Len(Round(rngFirst.Offset(1, 0).Value, 0)) > dblColWidth Then dblColWidth = 2.5 + Len(Round(rngFirst.Offset(1, 0).Value, 0))
+   If Len(rngFirst.Offset(4, 0).Value) > dblColWidth Then dblColWidth = Len(rngFirst.Offset(4, 0).Value)
+   If Len(rngFirst.Offset(7, 0).Value) > dblColWidth Then dblColWidth = Len(rngFirst.Offset(7, 0).Value)
+   
    ActiveSheet.Columns("E").ColumnWidth = dblColWidth
    rngFirst.Offset(4, 0).HorizontalAlignment = xlRight
    rngFirst.Offset(7, 0).HorizontalAlignment = xlRight
    
-   '    Call SavingsHistoryCharts
+If boolEVOmodelsOnly <> True Then
+'    Call SavingsHistoryCharts
    Call ModelsTimeChartFromPT(1, strBasePost)
    
    Range("A1").Select
    
-   Call ResidualsTimeChartFromPT(1)
-   With ActiveChart
-      .Parent.Name = "ResidsTime" & 1
-      .Parent.Left = ActiveSheet.Range("N17").Left
-      .Parent.Top = ActiveSheet.Range("E17").Top
-   End With
+   Call FitChart
+   Call CreateResidualsCharts
+   If strNrmlzBillingData <> "NrmlzBillingData" Then
+      Call CorrCoeffs
+   End If
    
    Range(Range("B" & iRowMandVPT + 1).Offset(0, 6), Range("B" & iRowMandVPT + 1).Offset(0, 8)).Clear
    Range("A1").Select
    
-   
    Call CopyModelResults
-   
+End If
    ModelSumry = True
     
 ProcExit:
@@ -335,13 +354,13 @@ ProcExit:
    Set rngFirst = Nothing
    Set wsName = Nothing
    
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Function
 
 ErrorHandler:
    'add more robust error messaging later
    If err.Number = 1004 Then
-      MsgBox "There was a problem with the baseline data. Please try setting up the post period models again.", vbOKOnly + vbInformation, "Improper calling of feature"
+      MsgBox "There was a problem with the model you are trying to summarize Please try setting up the models again.", vbOKOnly + vbInformation, "Improper calling of feature"
    Else
       Call ShowError("Error in " & csProc & ". " & err.Number & ":" & err.Description, vbOKOnly, "", 0)
       'MsgBox "Error in " & csProc & ". " & Err.Number & ":" & Err.Description, vbOKOnly
@@ -372,6 +391,7 @@ Sub CopyModelResults()
    Dim iOffsetFirstDate As Long
    Dim dblLastDate As Double
    Dim iOffsetLastDate As Long
+   Dim strFormula As String
    
    strWSsumryName = ActiveSheet.Name
    strDateRng = "Baseline"
@@ -387,8 +407,8 @@ Sub CopyModelResults()
    
    With Worksheets("Data")
       Set rngHeaders = .Range(.Range("C6"), .Range("C6").End(xlToRight))
-      Set rngY = rngHeaders.Find(strYname, LookIn:=xlValues, LookAt:=xlWhole)
-      Set rng = .Range("C6").End(xlToRight).Offset(0, -2)
+      Set rngY = rngHeaders.Find(strYname, LookIn:=xlValues, lookat:=xlWhole)
+      Set rng = .Range("C6").End(xlToRight).Offset(0, -3)
       
 '      dblFirstDate = ActiveSheet.Range("B40").Value
 ''      Set rngFirstDate = .Range(.Range("C7"), .Range("C7").End(xlDown)).Find(dblFirstDate, LookIn:=xlValues)
@@ -409,14 +429,14 @@ Sub CopyModelResults()
       End If
    End With
 
-      Set rngLastDate = rngDates.Find(What:=CDate(ActiveSheet.Range("B39").End(xlDown).Value), LookIn:=xlFormulas, LookAt:=xlPart, SearchDirection:=xlPrevious)
-      Set rngFirstDate = rngDates.Find(What:=CDate(ActiveSheet.Range("B40").Value), LookIn:=xlFormulas, LookAt:=xlPart, SearchDirection:=xlNext)
-      iRows = 1 + rngLastDate.Row - rngFirstDate.Row
-      iOffsetFirstDate = rngFirstDate.Row - 7
+   Set rngLastDate = rngDates.Find(What:=CDate(ActiveSheet.Range("B39").End(xlDown).Value), LookIn:=xlFormulas, lookat:=xlPart, SearchDirection:=xlPrevious)
+   Set rngFirstDate = rngDates.Find(What:=CDate(ActiveSheet.Range("B40").Value), LookIn:=xlFormulas, lookat:=xlPart, SearchDirection:=xlNext)
+   iRows = 1 + rngLastDate.Row - rngFirstDate.Row
+   iOffsetFirstDate = rngFirstDate.Row - 7
    
-   Set rngStdResid = Range(rng, rng.Offset(0, -20)).Find(rngY.Value & " Std Resid", LookIn:=xlValues, LookAt:=xlWhole)
+   Set rngStdResid = Range(rng, rng.Offset(0, -20)).Find(rngY.Value & " Std Resid", LookIn:=xlValues, lookat:=xlWhole)
    If rngStdResid Is Nothing Then
-      Range(rng, rng.Offset(0, 2)).EntireColumn.Insert shift:=xlToRight
+      Range(rng, rng.Offset(0, 2)).EntireColumn.Insert Shift:=xlToRight
       Set rng = rng.Offset(0, -3)
    Else
       Set rng = rngStdResid.Offset(0, -2)
@@ -427,9 +447,12 @@ Sub CopyModelResults()
    
    If strNrmlzBillingData <> "NrmlzBillingData" Then
       If strMV_DaytypeOrOccupancy = "Occ" Then
-         Range(rng.Offset(1 + iOffsetFirstDate, 0), rng.Offset(iRows + 1 + iOffsetFirstDate, 0)).FormulaR1C1 = "=IF(RC20=""" & strDateRng & """,ROUND(INDEX(" & strWSsumryName & "!R40C6:R" & iLastRow & "C6,MATCH(Data!RC21," & strWSsumryName & "!R40C2:R" & iLastRow & "C2,0)),3),NA())"
-         Range(rng.Offset(1 + iOffsetFirstDate, 1), rng.Offset(iRows + 1 + iOffsetFirstDate, 1)).FormulaR1C1 = "=IF(RC20=""" & strDateRng & """,ROUND(INDEX(" & strWSsumryName & "!R40C7:R" & iLastRow & "C7,MATCH(Data!RC21," & strWSsumryName & "!R40C2:R" & iLastRow & "C2,0)),3),NA())"
-         Range(rng.Offset(1 + iOffsetFirstDate, 2), rng.Offset(iRows + 1 + iOffsetFirstDate, 2)).FormulaR1C1 = "=IF(RC20=""" & strDateRng & """,ROUND(INDEX(" & strWSsumryName & "!R40C16:R" & iLastRow & "C16,MATCH(Data!RC21," & strWSsumryName & "!R40C2:R" & iLastRow & "C2,0)),3),NA())"
+        strFormula = "=IF(RC20=""" & strDateRng & """,ROUND(INDEX(" & strWSsumryName & "!R40C12:R" & iLastRow & "C12,MATCH(Data!RC21," & strWSsumryName & "!R40C2:R" & iLastRow & "C2,0)),3),NA())"
+        Range(rng.Offset(1 + iOffsetFirstDate, 0), rng.Offset(iRows + iOffsetFirstDate, 0)).FormulaR1C1 = strFormula
+        strFormula = "=IF(RC20=""" & strDateRng & """,ROUND(INDEX(" & strWSsumryName & "!R40C13:R" & iLastRow & "C13,MATCH(Data!RC21," & strWSsumryName & "!R40C2:R" & iLastRow & "C2,0)),3),NA())"
+        Range(rng.Offset(1 + iOffsetFirstDate, 1), rng.Offset(iRows + iOffsetFirstDate, 1)).FormulaR1C1 = strFormula
+        strFormula = "=IF(RC20=""" & strDateRng & """,ROUND(INDEX(" & strWSsumryName & "!R40C16:R" & iLastRow & "C16,MATCH(Data!RC21," & strWSsumryName & "!R40C2:R" & iLastRow & "C2,0)),3),NA())"
+        Range(rng.Offset(1 + iOffsetFirstDate, 2), rng.Offset(iRows + iOffsetFirstDate, 2)).FormulaR1C1 = strFormula
       Else
          Range(rng.Offset(1 + iOffsetFirstDate, 0), rng.Offset(iRows + 0 + iOffsetFirstDate, 0)).FormulaR1C1 = "=IF(RC20=""" & strDateRng & """,ROUND(INDEX(" & strWSsumryName & "!R40C6:R" & iLastRow & "C6,MATCH(INT(Data!RC21)," & strWSsumryName & "!R40C2:R" & iLastRow & "C2,0)),3),NA())"
          Range(rng.Offset(1 + iOffsetFirstDate, 1), rng.Offset(iRows + 0 + iOffsetFirstDate, 1)).FormulaR1C1 = "=IF(RC20=""" & strDateRng & """,ROUND(INDEX(" & strWSsumryName & "!R40C7:R" & iLastRow & "C7,MATCH(INT(Data!RC21)," & strWSsumryName & "!R40C2:R" & iLastRow & "C2,0)),3),NA())"
@@ -478,6 +501,12 @@ Function nParamsTotal(strBasePost As String) As Integer
    For iPTnum = 1 To iPivotTables
       nParamsTotal = nParamsTotal + 1 * Evaluate(WS.Names("nParams" & iPTnum).Value)
    Next iPTnum
+    If strMV_DaytypeOrOccupancy = "Occ" Then
+      With Worksheets("Daytypes")
+        nParamsTotal = nParamsTotal + Application.WorksheetFunction.Count(.Range(.Range("K1").Offset(1, 1), .Range("K1").End(xlToRight).Offset(24, 0)))
+      End With
+    End If
+    
    Set WS = Nothing
 End Function 'nParamsTotal
 
@@ -734,9 +763,9 @@ Sub BaselinePrecisionCheck()
    Dim sglPrecision As Single
    Dim iNmax As Integer
    Dim strNrmlzBillingData As String
-   Dim strMvDaytypeOrOccupancy As String
+   Dim strMVdaytypeOrOccupancy As String
    
-   strMvDaytypeOrOccupancy = Evaluate(ActiveWorkbook.Names("mvDaytypeOrOccupancy").Value)
+   strMVdaytypeOrOccupancy = Evaluate(ActiveWorkbook.Names("mvDaytypeOrOccupancy").Value)
    strNrmlzBillingData = Evaluate(ActiveWorkbook.Names("strNrmlzBillingData").Value)
    
    Range("nPoints1").ClearComments
@@ -750,14 +779,14 @@ Sub BaselinePrecisionCheck()
          Range(rngFirstDataCell(1).Offset(1, 11), rngFirstDataCell(1).Offset(0, 11).End(xlDown)).FormulaR1C1 = "=RC[-1]-RC[-2]"
          iNmax = 24
       Else
-         If strMvDaytypeOrOccupancy = "Dtype" Then
+         If strMVdaytypeOrOccupancy = "Dtype" Then
             iNmax = 730
          Else
             iNmax = 17520
          End If
       End If
 
-      If Val(Application.Version) >= 14 Then
+      If Val(Val(Application.Version)) >= 14 Then
          Application.Run "SolverReset"  'Not OK with 2003 or 2007
          Application.Run "SolverOk", "$E$13", 3, 0.01, "nPoints1", 1, "GRG Nonlinear"
       Else
@@ -781,7 +810,7 @@ Sub BaselinePrecisionCheck()
          strComment = strComment & ", for the input assumed savings value of " & Format(sglFsave, "0%") & "."
       Else
          strComment = "The needed number of points to meet an avoided energy use savings precision of " & Format(sglPrecisionReqt, "0%")
-         strComment = strComment & ", for the input assumed savings value of " & Format(sglFsave, "0%") & "."
+         strComment = strComment & ", for the input assumed savings value of " & Format(sglFsave, "0%")
          strComment = strComment & " was greater than available in 2 years."
       End If
       With Range("nPoints1")
@@ -789,7 +818,7 @@ Sub BaselinePrecisionCheck()
          .Comment.Text Text:=strComment
          .Comment.Shape.Height = 85
          .Comment.Shape.Width = 115
-         .Comment.Visible = True
+         .Comment.Visible = False
       End With
    End If
 End Sub

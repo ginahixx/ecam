@@ -30,6 +30,7 @@ Public dblIntervalToFill As Double
 Public dblIntervalToFillCOV As Double
 Public dblIntervalResample As Double
 Public dblMaxFillInterval As Double
+Public dblDataInterval As Double
 Public lngRowsResample As Long
 
 Public iDateTimeHdrs As Integer

@@ -43,6 +43,9 @@ Sub PrepRegressRanges()
     
     ReDim rngChtModelXVals(1 To nPivots)
     ReDim rngChtModelYVals(1 To nPivots)
+    
+    ReDim rngModelAdj(1 To nPivots)
+    ReDim rngResidsAdj(1 To nPivots)
 
     Set rngFirstDataCell(iPT) = Evaluate(ActiveSheet.Names("pt" & iPT & "FirstDataCell").RefersTo)
     Set rngFirstRegressEqn(iPT) = rngFirstDataCell(iPT).Offset(-36, 0)
@@ -64,11 +67,18 @@ Sub PrepRegressRanges()
     Set rngResidsNorm(iPT) = rngModeledData(iPT).Offset(0, 5)
     Set rngResidsStd(iPT) = rngModeledData(iPT).Offset(0, 10)
     
+    Call PrepModelAdjustRanges
+    
     iColFirstDataCell(iPT) = rngFirstDataCell(iPT).Column
     
 '    Set rngChtModelXVals(iPT) = Range(rngFirstRegressEqn(iPT).Offset(0, 10), rngFirstRegressEqn(iPT).Offset(3, 10))
 '    Set rngChtModelYVals(iPT) = Range(rngFirstRegressEqn(iPT).Offset(0, 11), rngFirstRegressEqn(iPT).Offset(3, 11))
 End Sub 'PrepRegressRanges
+
+Sub PrepModelAdjustRanges()
+    Set rngModelAdj(iPT) = rngModeledData(iPT).Offset(0, 6)
+    Set rngResidsAdj(iPT) = rngModeledData(iPT).Offset(0, 7)
+End Sub
 
 Sub PrepRegressRangesSumry()
 
@@ -141,10 +151,10 @@ Sub RegressionLabels()
         rngFirstRegressEqn(iPT).Offset(14, -1).FormulaR1C1 = "Average X"
         rngFirstRegressEqn(iPT).Offset(15, -1).FormulaR1C1 = "Standard Error"
         rngFirstRegressEqn(iPT).Offset(16, -1).FormulaR1C1 = "Standard Error, % of Avg."
-        rngFirstRegressEqn(iPT).Offset(17, -1).FormulaR1C1 = "Autocorrelation coeff."
+        rngFirstRegressEqn(iPT).Offset(17, -1).FormulaR1C1 = "Lag-1 Autocorrelation coefficient"
         rngFirstRegressEqn(iPT).Offset(18, -1).FormulaR1C1 = "Count of Points"
-        rngFirstRegressEqn(iPT).Offset(19, -1).FormulaR1C1 = "Pts.Ct.Adj. for Autocorrel."
-        rngFirstRegressEqn(iPT).Offset(20, -1).FormulaR1C1 = "critical t-statistic"
+        rngFirstRegressEqn(iPT).Offset(19, -1).FormulaR1C1 = "Count of Points Adjusted for Autocorr."
+        rngFirstRegressEqn(iPT).Offset(20, -1).FormulaR1C1 = "Critical t-statistic"
         rngFirstRegressEqn(iPT).Offset(21, -1).FormulaR1C1 = "Intercept t-statistic"
         rngFirstRegressEqn(iPT).Offset(22, -1).FormulaR1C1 = "Slope t-statistic"
         rngFirstRegressEqn(iPT).Offset(23, -1).FormulaR1C1 = "Sum squared diffs. X-Xavg"
@@ -208,7 +218,7 @@ Sub RegressionSumryLabels()
    rngFirstRegEqn.Offset(14, -1).FormulaR1C1 = "Average X"
    '        rngFirstRegEqn.Offset(15, -1).FormulaR1C1 = "Standard Error"
    '        rngFirstRegEqn.Offset(16, -1).FormulaR1C1 = "Standard Error, % of Avg."
-   rngFirstRegEqn.Offset(17, -1).FormulaR1C1 = "Autocorrelation coeff."
+   rngFirstRegEqn.Offset(17, -1).FormulaR1C1 = "Lag-1 Autocorrelation coefficient."
    rngFirstRegEqn.Offset(18, -1).FormulaR1C1 = "Count of Points"
    rngFirstRegEqn.Offset(19, -1).FormulaR1C1 = "Pts.Ct.Adj. for Autocorrel."
    rngFirstRegEqn.Offset(20, -1).FormulaR1C1 = "critical t-statistic"
@@ -258,13 +268,15 @@ Sub RegressionDataRanges()
         .Names.Add Name:="pt" & iPT & "Field01Small3", RefersToR1C1:="=SMALL(IF(FREQUENCY(pt" & iPT & "Field01,pt" & iPT & "Field01)>=1,pt" & iPT & "Field01,""""),3)"
         .Names.Add Name:="pt" & iPT & "Field01Small6", RefersToR1C1:="=SMALL(IF(FREQUENCY(pt" & iPT & "Field01,pt" & iPT & "Field01)>=1,pt" & iPT & "Field01,""""),6)"
         .Names.Add Name:="pt" & iPT & "Field01Large3", RefersToR1C1:="=LARGE(IF(FREQUENCY(pt" & iPT & "Field01,pt" & iPT & "Field01)>=1,pt" & iPT & "Field01,""""),3)"
+        .Names.Add Name:="pt" & iPT & "Field01Large2", RefersToR1C1:="=LARGE(IF(FREQUENCY(pt" & iPT & "Field01,pt" & iPT & "Field01)>=1,pt" & iPT & "Field01,""""),2)"
     
         .Names.Add "xVals" & iPT, RefersTo:="=pt" & iPT & "Field01"
         .Names.Add "yVals" & iPT, RefersTo:="=pt" & iPT & "Field02"
         .Names.Add "yValsModeled" & iPT, RefersTo:="=pt" & iPT & "Field03"
         .Names.Add "Residuals" & iPT, RefersTo:="=pt" & iPT & "Field04"
         
-    ' *** Note that autocorrelation is being estimated even though not all points will be separated by a single time step.
+    ' *** Autocorrelation is only USED in the ModelSumry, but the calcs here are left over from previous versions.
+    ' *** Note that here autocorrelation is being estimated even though not all points will be separated by a single time step.
     ' *** Hourly data may be separated by more than one hour if hourtypes or occupancy are used, and
     ' *** Daily data may be separated by more than one day if daytypes are used.
     
@@ -353,8 +365,9 @@ Sub RegressionDataRanges2()
    With ActiveSheet
       strNumRows = ActiveSheet.Name & "!pt" & iPT & "NumRows"
       .Names.Add "xValsA" & iPT, RefersTo:="=INDEX(xVals" & iPT & ",1,1):INDEX(xVals" & iPT & ",pt" & iPT & "NumRows-2,1)"
-      .Names.Add "RhoValsA" & iPT, RefersTo:="=INDEX(pt" & iPT & "Field04,1,1):INDEX(pt" & iPT & "Field04,pt" & iPT & "NumRows-2,1)"
-      .Names.Add "RhoValsB" & iPT, RefersTo:="=INDEX(pt" & iPT & "Field04,2,1):INDEX(pt" & iPT & "Field04,pt" & iPT & "NumRows-1,1)"
+      .Names.Add "RhoValsA" & iPT, RefersTo:="=INDEX(Residuals" & iPT & ",1,1):INDEX(Residuals" & iPT & ",pt" & iPT & "NumRows-2,1)"
+      .Names.Add "RhoValsB" & iPT, RefersTo:="=INDEX(Residuals" & iPT & ",2,1):INDEX(Residuals" & iPT & ",pt" & iPT & "NumRows-1,1)"
+
    End With
 End Sub
 

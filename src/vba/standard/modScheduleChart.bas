@@ -71,9 +71,9 @@ On Error GoTo ErrorHandler
     Dim strMsgTitle As String
     Dim rngHeaders As Range
     Dim strOccupancyValue As String
-    Dim blocalsuspend As Boolean
+    Dim bLocalSuspend As Boolean
 
-    blocalsuspend = Not gbSuspended
+    bLocalSuspend = Not gbSuspended
     If Not gbSuspended Then Call SuspendStart
     
 '    Application.ScreenUpdating = False
@@ -113,31 +113,6 @@ On Error GoTo ErrorHandler
         End With
 
         With ActiveSheet.PivotTables("ptECAM1")
-'            For Each pf In .PivotFields
-'                If Right(pf.Name, 6) = "Status" Then
-'                    If iCount < 10 Then
-'                        If pf.Orientation = xlHidden Then pf.Orientation = xlPageField
-'                        iCount = iCount + 1
-'                    End If
-'                End If
-'            Next pf
-'
-'            .PivotFields("TempRng").Orientation = xlPageField
-'            .PivotFields("1degBin").Orientation = xlPageField
-'            .PivotFields("1degBin").AutoSort xlDescending, "1degBin"
-'            .PivotFields("5degBin").Orientation = xlPageField
-'            .PivotFields("5degBin").AutoSort xlDescending, "5degBin"
-'            .PivotFields("Holiday").Orientation = xlPageField
-'            .PivotFields("Daytype").Orientation = xlPageField
-'            .PivotFields("Weekday").Orientation = xlPageField
-'            .PivotFields("MonthYr").Orientation = xlPageField
-'            On Error Resume Next
-'            .PivotFields("MonthYr").NumberFormat = "mmm yyyy"
-'            On Error GoTo ErrorHandler
-'            .PivotFields("Month").Orientation = xlPageField
-'            .PivotFields("Year").Orientation = xlPageField
-'            .PivotFields("Date").Orientation = xlPageField
-
             .PivotFields("Time").Orientation = xlRowField
             .PivotFields("Time").NumberFormat = "h:mm AM/PM"
         End With
@@ -175,7 +150,7 @@ ProcExit:
     Set rngHeaders = Nothing
         Application.Calculate
         'Application.Calculation = lngCalcSetting
-    If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+    If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
     Exit Sub
 
 ErrorHandler:

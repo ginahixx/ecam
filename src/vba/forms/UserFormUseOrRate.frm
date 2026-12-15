@@ -21,13 +21,13 @@ End Sub
 
 Public Sub DemandButton_Click()
     strUseOrRate = "Rate"
-'    ActiveWorkbook.Names.Add "strUseOrRate", RefersToR1C1:=strUseOrRate
+    ActiveWorkbook.Names.Add "strUseOrRate", RefersToR1C1:=strUseOrRate
     Unload UserFormUseOrRate
 End Sub
 
 Public Sub UseButton_Click()
     strUseOrRate = "Cons"
-'    ActiveWorkbook.Names.Add "strUseOrRate", RefersToR1C1:=strUseOrRate
+    ActiveWorkbook.Names.Add "strUseOrRate", RefersToR1C1:=strUseOrRate
     Unload UserFormUseOrRate
 End Sub
 

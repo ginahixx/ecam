@@ -296,9 +296,9 @@ On Error GoTo ErrorHandler
     Dim equipExist As Boolean
     Dim systemName As String
     
-    Dim blocalsuspend As Boolean
+    Dim bLocalSuspend As Boolean
 
-    blocalsuspend = Not gbSuspended
+    bLocalSuspend = Not gbSuspended
     If Not gbSuspended Then Call SuspendStart
     
 '   If SheetExists("pt1") = False Then
@@ -534,7 +534,7 @@ ProcExit:
     Set WS = Nothing
     Set WS2 = Nothing
 
-    If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+    If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
     Exit Sub
 
 ErrorHandler:
@@ -743,7 +743,7 @@ Sub LoopRetuningScatters(iChartsMax As Integer, iEquipID As Integer, strSystem, 
 '    Dim iLooper As Integer
     Dim iChtObj As Integer
     Dim iCelHeader As Integer
-    Dim seriesXValues As String
+    Dim seriesXvalues As String
     Dim rngCharts As Range
     '    Dim rngXmeasure() As Range
 
@@ -781,8 +781,8 @@ Sub LoopRetuningScatters(iChartsMax As Integer, iEquipID As Integer, strSystem, 
             ' *** At this point, rngData has the data for a single chart
 
             If Not rngCharts Is Nothing Then
-                seriesXValues = "'" & WS.Name & "'!pt" & iptName & "Field0" & iCelHeader
-                Call CreateRetuningScatterFromPT(iChtObj, seriesXValues, strSystem, iEquipID, iptName)
+                seriesXvalues = "'" & WS.Name & "'!pt" & iptName & "Field0" & iCelHeader
+                Call CreateRetuningScatterFromPT(iChtObj, seriesXvalues, strSystem, iEquipID, iptName)
                 '                Selection.Left = Range("g7").Left
                 '                Selection.Top = Range("g7").Top
                 Call FormatScatterChartStandard
@@ -799,7 +799,7 @@ Sub LoopRetuningScatters(iChartsMax As Integer, iEquipID As Integer, strSystem, 
     Set rngCharts = Nothing
 End Sub    'LoopRetuningScatters
 
-Sub CreateRetuningScatterFromPT(iChtObj As Integer, seriesXValues As String, strSystem, iEquipID As Integer, iptName As Integer)
+Sub CreateRetuningScatterFromPT(iChtObj As Integer, seriesXvalues As String, strSystem, iEquipID As Integer, iptName As Integer)
 
     Dim chtName As String
     Dim WS As Worksheet
@@ -828,7 +828,7 @@ Sub CreateRetuningScatterFromPT(iChtObj As Integer, seriesXValues As String, str
     iSeries = 1
 
     Charts.Add
-    ActiveChart.location where:=xlLocationAsObject, Name:=WS.Name
+    ActiveChart.Location where:=xlLocationAsObject, Name:=WS.Name
     ActiveChart.ChartType = xlXYScatter
 
     On Error Resume Next
@@ -851,7 +851,7 @@ Sub CreateRetuningScatterFromPT(iChtObj As Integer, seriesXValues As String, str
                 seriesName = "'" & WS.Name & "'!pt" & iptName & "FieldName" & Format(iCelHeader, "00")
                 seriesValues = "'" & WS.Name & "'!pt" & iptName & "Field" & Format(iCelHeader, "00")
                 ActiveChart.SeriesCollection(iSeries).Values = "=" & seriesValues
-                ActiveChart.SeriesCollection(iSeries).XValues = "=" & seriesXValues
+                ActiveChart.SeriesCollection(iSeries).XValues = "=" & seriesXvalues
                 ActiveChart.SeriesCollection(iSeries).Name = "=" & seriesName
                 iSeries = iSeries + 1
                 Exit For    'each celHeader

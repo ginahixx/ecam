@@ -31,7 +31,7 @@ Function Savings(Optional strAutomate As Variant = "Manual") As Boolean
    Dim PageFld As PivotField
    Dim chtObj As ChartObject
    ReDim iColFirstDataCell(iPT)
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    Dim strWS As String
    Dim strFormula As String
    Dim strFSUfactor As String
@@ -45,7 +45,7 @@ Function Savings(Optional strAutomate As Variant = "Manual") As Boolean
    Dim dblColWidth As Double
    Dim rngFirst As Range
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
    If SheetExists("pt1") = True Then gbIsECAM = True
     
@@ -53,7 +53,7 @@ Function Savings(Optional strAutomate As Variant = "Manual") As Boolean
       GoTo ProcExit
    End If
 
-   'strMV_DaytypeOrOccupancy holds either "Dtype" (or its parent), "Occ", or "Hour" to define the PageField to vary in the PivotTables
+   'strMV_DaytypeOrOccupancy holds either "Dtype" (or its parent) or "Occ" to define the PageField to vary in the PivotTables
    'strMV_DaytypeOrOccupancy is set by the response to UserFormDaytypeOrOccupancy
    'strMV_TimeBasis is also set by the response to UserFormDaytypeOrOccupancy
    strMV_DaytypeOrOccupancy = Evaluate(ActiveWorkbook.Names("mvDaytypeOrOccupancy").Value)
@@ -75,19 +75,11 @@ Function Savings(Optional strAutomate As Variant = "Manual") As Boolean
       Worksheets("SavingsBy" & strMV_DaytypeOrOccupancy & gsFuel).Delete
    End If
     
-   '  *** The next 6 lines are temporary during development so that the BaseSumry... worksheet doesn't have to be manually deleted each test run of the code.
-   '   If SheetExists("BaseSumry" & strMV_DaytypeOrOccupancy & gsFuel) = True Then
-   '      For Each WSname In Worksheets("BaseSumry" & strMV_DaytypeOrOccupancy & gsFuel).Names
-   '         WSname.Delete
-   '      Next WSname
-   '      Worksheets("BaseSumry" & strMV_DaytypeOrOccupancy & gsFuel).Delete
-   '   End If
-   '   DoEvents 'just a stab in the dark
-   If Not SheetExists("BaseSumry" & strMV_DaytypeOrOccupancy & gsFuel) Then
-      Call BaseSumry
-      blocalsuspend = Not gbSuspended
-      If Not gbSuspended Then Call SuspendStart
-   End If
+    If Not SheetExists("BaseSumry" & strMV_DaytypeOrOccupancy & gsFuel) Then
+       Call BaseSumry
+       bLocalSuspend = Not gbSuspended
+       If Not gbSuspended Then Call SuspendStart
+    End If
    '   DoEvents 'just a stab in the dark
    Worksheets("BaseSumry" & strMV_DaytypeOrOccupancy & gsFuel).Activate
    '  *** 2016-08-06 Changes to Create "BaseSumry..." worksheet "SavingsBy..." worksheet
@@ -117,13 +109,12 @@ Function Savings(Optional strAutomate As Variant = "Manual") As Boolean
    '***no msg triggered here. Hmm maybe sometime this is on and other it's not.
    Application.DisplayAlerts = False   'gh 11/19/15
    WS.Copy After:=WS
+   Range("W20").CurrentRegion.Clear
+   Range("R39").CurrentRegion.Clear
    Application.DisplayAlerts = True   'gh 11/19/15
    
-   '   Worksheets.Add
-   '   ws.Range(WS1.Range("A3"), ws.Range("A39").End(xlDown).Offset(0, 14)).Copy Range("A3")
-   
    ActiveSheet.Name = "SavingsBy" & strMV_DaytypeOrOccupancy & gsFuel
-   Call FilterDates(4)
+   Call FilterDates(3, strAutomate)
    ActiveSheet.PivotTables(1).PivotFields("DateRng").CurrentPage = "Post Period"
    
    iPT = 1
@@ -131,13 +122,37 @@ Function Savings(Optional strAutomate As Variant = "Manual") As Boolean
    Set rngFirstDataCell(iPT) = Evaluate(ActiveSheet.Names("pt" & iPT & "FirstDataCell").RefersTo)
    
    With rngModeledData(1)
+      Range(.Cells(.Cells.Count + 1, 1), .Cells(1, 1).End(xlDown)).Clear
       .Formula = .Cells(1, 1).Formula
       .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
    End With
    With rngResids(1)
-      .Cells(0, 1).Value = "Savings"
+      .Cells(0, 1).Value = "Raw Savings"
+      Range(.Cells(.Cells.Count + 1, 1), .Cells(1, 1).End(xlDown)).Clear
       .FormulaR1C1 = "=RC[-1]-RC[-2]"
       .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
+   End With
+   
+   If strMV_DaytypeOrOccupancy = "Occ" Then
+        Call SavingsTrendAdj
+        With rngModelAdj(1)
+           Range(.Cells(.Cells.Count + 1, 1), .Cells(1, 1).End(xlDown)).Clear
+           .Formula = .Cells(1, 1).Formula
+           .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
+        End With
+        With rngResidsAdj(1)
+           .Cells(0, 1).Value = "Savings"
+           Range(.Cells(.Cells.Count + 1, 1), .Cells(1, 1).End(xlDown)).Clear
+           .FormulaR1C1 = "=RC[-1]-RC[-8]"
+           .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
+        End With
+   End If
+   
+   With rngResidsNorm(1)
+      Range(.Cells(.Cells.Count + 1, 1), .Cells(1, 1).End(xlDown)).Clear
+   End With
+   With rngResidsStd(1)
+      Range(.Cells(.Cells.Count + 1, 1), .Cells(1, 1).End(xlDown)).Clear
    End With
    
    For Each chtObj In ActiveSheet.ChartObjects
@@ -209,14 +224,15 @@ Function Savings(Optional strAutomate As Variant = "Manual") As Boolean
       .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
    End With
    
+If boolEVOmodelsOnly <> True Then
    Call FormatStdResiduals(rngResidsStd(iPT), -1)
  
    '   Call SavingsHistoryCharts
    Call ModelsTimeChartFromPT(1, "Savings")
    Range("A1").Select
+End If
     
    Call CopyModelResults
-   
    Call TabColorsMandV
                 
    Savings = True
@@ -230,13 +246,13 @@ ProcExit:
    Set WS = Nothing
    Set wsName = Nothing
 
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Function
 
 ErrorHandler:
    'add more robust error messaging later
    If err.Number = 1004 Then
-      MsgBox "There was a problem with the post data. Please try setting up the post period models again.", vbOKOnly + vbInformation, "Improper calling of feature"
+      MsgBox "There was a problem in Sub Savings. Please try setting up the post period models again.", vbOKOnly + vbInformation, "Improper calling of feature"
    Else
       Call ShowError("Error in " & csProc & ". " & err.Number & ":" & err.Description, vbOKOnly, "", 0)
       'MsgBox "Error in " & csProc & ". " & Err.Number & ":" & Err.Description, vbOKOnly
@@ -264,7 +280,7 @@ End Function 'SavingsMonthly_
 
 Sub Savings2()  '(Optional strAutomate As Variant="Manual")
    rngFirstDataCell(1).Offset(0, 7).Value = "SavingsNorm"
-   rngFirstDataCell(1).Offset(0, 10).Value = gsFuel & " Adj. Baseline"
+'   rngFirstDataCell(1).Offset(0, 10).Value = gsFuel & " Adj. Baseline"
    rngFirstDataCell(1).Offset(0, 12).Value = "Std Savings"
    If strNrmlzBillingData <> "No" Then
       rngFirstDataCell(1).Offset(0, 3).Value = "Savings per Day"
@@ -303,7 +319,7 @@ Sub StdErrorCalcsLow()
     
     With WSperiod
         rngFirstRegressEqn(iPT).Offset(1, 1).FormulaArray = "=SUMSQ(IF(xVals" & iPT & "<TempLow" & iPT & ",Residuals" & iPT & ",""""))"
-        rngFirstRegressEqn(iPT).Offset(2, 1).FormulaArray = "=SQRT(R[-1]C/(nLow" & iPT & "- 2))"
+        rngFirstRegressEqn(iPT).Offset(2, 1).FormulaR1C1 = "=SQRT(R[-1]C/(nLow" & iPT & "- 2))"
         If rngFirstRegressEqn(iPT).Offset(18, 1).Value < 3 Then rngFirstRegressEqn(iPT).Offset(2, 1).FormulaR1C1 = "=RC[2]"
     End With
 End Sub 'StdErrorCalcsLow
@@ -317,7 +333,7 @@ Sub StdErrorCalcsMid()
     
     With WSperiod
         rngFirstRegressEqn(iPT).Offset(1, 2).FormulaArray = "=SUMSQ(IF((xVals" & iPT & ">=TempLow" & iPT & ")*(xVals" & iPT & "<TempHigh" & iPT & "),Residuals" & iPT & ",""""))"
-        rngFirstRegressEqn(iPT).Offset(2, 2).FormulaArray = "=SQRT(R[-1]C/(nMid" & iPT & "- 2))"
+        rngFirstRegressEqn(iPT).Offset(2, 2).FormulaR1C1 = "=SQRT(R[-1]C/(nMid" & iPT & "- 2))"
     End With
 End Sub 'StdErrorCalcsMid
 
@@ -330,7 +346,7 @@ Sub StdErrorCalcsHigh()
     
     With WSperiod
         rngFirstRegressEqn(iPT).Offset(1, 3).FormulaArray = "=SUMSQ(IF(xVals" & iPT & ">=TempHigh" & iPT & ",Residuals" & iPT & ",""""))"
-        rngFirstRegressEqn(iPT).Offset(2, 3).FormulaArray = "=SQRT(R[-1]C/(nHigh" & iPT & "- 2))"
+        rngFirstRegressEqn(iPT).Offset(2, 3).FormulaR1C1 = "=SQRT(R[-1]C/(nHigh" & iPT & "- 2))"
         If rngFirstRegressEqn(iPT).Offset(18, 3).Value < 3 Then rngFirstRegressEqn(iPT).Offset(2, 3).FormulaR1C1 = "=RC[-2]"
     End With
 End Sub 'StdErrorCalcsHigh
@@ -428,6 +444,8 @@ Sub ModelSumryTable()
    If NameExists("strWthrSiteActual") Then rngFirst.Offset(-3, 0).Value = Evaluate(ActiveWorkbook.Names("strWthrSiteActual").Value)
    Range(rngFirst.Offset(-3, 0), rngFirst.Offset(-2, 0)).HorizontalAlignment = xlRight
    
+   If NameExists("strUseOrRate") Then strUseOrRate = Evaluate(ActiveWorkbook.Names("strUseOrRate").Value)
+   
    intShpWidth = 200
    strComment = "When the calculations are on a daily basis, the actual and modeled numbers are the average values over a day.  " & Chr(10)
    strComment = strComment & "For a daily basis, the numbers have to be multiplied by 24 hours to get the total."
@@ -451,7 +469,12 @@ Sub ModelSumryTable()
    End With
 
    If strNrmlzBillingData <> "NrmlzBillingData" Then
-      rngFirst.FormulaR1C1 = "=Sum(pt1field03)"   'Adjusted Baseline Energy
+      If strMV_DaytypeOrOccupancy = "Occ" Then
+        rngFirst.FormulaR1C1 = "=Sum(pt1field09)"   'Adjusted Baseline Energy
+      Else
+        rngFirst.FormulaR1C1 = "=Sum(pt1field03)"   'Adjusted Baseline Energy
+      End If
+      
       If rngModeledData(1).Cells(0, -3).Value = "Date" And strUseOrRate = "Rate" Then rngFirst.FormulaR1C1 = "=24*Sum(pt1field03)"  'Adjusted Baseline Energy
       rngFirst.Offset(1, 0).FormulaR1C1 = "=Sum(pt1field02)"   'Measured Energy
       If rngModeledData(1).Cells(0, -3).Value = "Date" And strUseOrRate = "Rate" Then rngFirst.Offset(1, 0).FormulaR1C1 = "=24*Sum(pt1field02)"   'Measured Energy
@@ -576,7 +599,7 @@ End Sub
 Sub SavingsAnnual(Optional strAutomate As Variant = "Manual")
    '  Called from UI except for also For Savings Estimation Automation
    Const csProc As String = "SavingsAnnual"
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    If Not IsEcamWkb Then
       Call NotECAMworkbook
    ElseIf Not HasModel("BaseBy") Or Not HasModel("PostBy") Then
@@ -588,13 +611,13 @@ Sub SavingsAnnual(Optional strAutomate As Variant = "Manual")
       Call TabColorsMandV
       Call NrmlzedLineChart
    End If
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
 End Sub
 
 Sub SavingsAnnualMonthly(Optional strAutomate As Variant = "Manual")
    '  Called from UI
    Const csProc As String = "SavingsAnnualMonthly"
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    If Not IsEcamWkb Then
       Call NotECAMworkbook
    ElseIf Not HasModel("BaseBy") Or Not HasModel("PostBy") Then
@@ -603,7 +626,7 @@ Sub SavingsAnnualMonthly(Optional strAutomate As Variant = "Manual")
       If Not SheetExistsPartial("NrmlzBase") Then Call BaselineAnnualMonthly
       If Not SheetExistsPartial("NrmlzPost") Then Call PostAnnualMonthly
       Call NormalizeAnnual("BasePostMonthly", strAutomate)
-      blocalsuspend = Not gbSuspended
+      bLocalSuspend = Not gbSuspended
       If Not gbSuspended Then Call SuspendStart
     
       Range("B40:B51").NumberFormat = "[$-409]mmm;@"
@@ -611,7 +634,7 @@ Sub SavingsAnnualMonthly(Optional strAutomate As Variant = "Manual")
       Call MonthlyNrmlzedLineChart
       Call TabColorsMandV
    End If
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
 End Sub
 
 Sub NrmlzedLineChart()
@@ -709,13 +732,13 @@ Sub NrmlzedLineChart()
          .Position = xlBottom
       End With
    End With
-   ActiveChart.location where:=xlLocationAsObject, Name:=strWSname
+   ActiveChart.Location where:=xlLocationAsObject, Name:=strWSname
    
    With ActiveChart.ChartArea
       .Height = 360
       .Width = 576
-      .Top = Range("J4").Top
-      .Left = Range("J4").Left
+      .Top = Range("K4").Top
+      .Left = Range("K4").Left
    End With
    
    Call SignifDigitsChartScales
@@ -827,7 +850,7 @@ Sub MonthlyNrmlzedLineChart()
         .Axes(xlCategory).AxisBetweenCategories = False
         .Legend.Position = xlBottom
     End With
-    ActiveChart.location where:=xlLocationAsObject, Name:=strWSname
+    ActiveChart.Location where:=xlLocationAsObject, Name:=strWSname
     Call FormatChartStandard
     ActiveChart.Axes(xlCategory).TickLabels.Orientation = xlHorizontal
     With ActiveChart.ChartArea
@@ -888,12 +911,14 @@ Sub NormalizeAnnual(strPeriod As String, Optional strAutomate As Variant = "Manu
    Dim rngFirstBaseRegressEqn() As Range
    Dim strFormula As String
    Dim strFormulaStart As String
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    Dim iCol As Integer
    Dim dblColWidth As Double
    Dim bAllowNeg As Boolean
+   Dim iSubModels As Integer
+   Dim strHourAdj As String
    
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
     
    If Not IsEcamWkb Then
@@ -917,7 +942,7 @@ Sub NormalizeAnnual(strPeriod As String, Optional strAutomate As Variant = "Manu
 
    iLastAnnualRow = 404
    If strNrmlzBillingData = "NrmlzBillingData" Then iLastAnnualRow = 51
-   If strMV_DaytypeOrOccupancy = "Occ" Or strMV_DaytypeOrOccupancy = "Hour" Then iLastAnnualRow = 8799
+   If strMV_DaytypeOrOccupancy = "Occ" Then iLastAnnualRow = 8799
     
    strPeriodShort = strPeriod
    If Left(strPeriod, 8) = "BasePost" Then strPeriodShort = "All"
@@ -979,7 +1004,7 @@ Sub NormalizeAnnual(strPeriod As String, Optional strAutomate As Variant = "Manu
       strTMYsheet = "TMY3monthly"
       rngTime.NumberFormat = "m/d/yyyy;@"
    End If
-   If strMV_DaytypeOrOccupancy = "Occ" Or strMV_DaytypeOrOccupancy = "Hour" Then strTMYsheet = "TMY3hourly"
+   If strMV_DaytypeOrOccupancy = "Occ" Then strTMYsheet = "TMY3hourly"
    
    rngDaytypeOrOcc.FormulaR1C1 = "=" & strTMYsheet & "!R[-33]C11"
    rngTime.FormulaR1C1 = "=" & strTMYsheet & "!R[-33]C3"
@@ -1019,7 +1044,18 @@ Sub NormalizeAnnual(strPeriod As String, Optional strAutomate As Variant = "Manu
       Set rngPeriod = rngPost
       strFormula = Replace(strFormula, "Base", "Post")
    End If
-    
+   
+'   Add hour-of-daytype adjustments for hourly models only
+   If strMV_DaytypeOrOccupancy = "Occ" Then
+        iSubModels = Evaluate(ActiveWorkbook.Names("iSubModels").Value)
+        If strPeriod = "Base" Then
+            strHourAdj = "+INDEX(Daytypes!R2C12:R25C" & 12 + iSubModels - 1 & ",HOUR(RC2),MATCH(RC3,Daytypes!R1C12:R1C" & 12 + iSubModels - 1 & "))"
+        End If
+        If strPeriod = "Post" Then
+            strHourAdj = "+INDEX(Daytypes!R2C" & 13 + iSubModels & ":R25C" & 13 + 2 * iSubModels - 1 & ",HOUR(RC2),MATCH(RC3,Daytypes!R1C" & 13 + iSubModels & ":R1C" & 13 + 2 * iSubModels - 1 & "))"
+        End If
+        strFormula = strFormula & strHourAdj
+   End If
    With rngPeriod
       ' Formula for baseline projection
       .FormulaR1C1 = strFormula
@@ -1043,7 +1079,7 @@ Sub NormalizeAnnual(strPeriod As String, Optional strAutomate As Variant = "Manu
       Application.Calculate
       rngPost.Offset(1, 0).Formula = rngPost.Offset(1, 0).Value
         
-      rngSavings.FormulaR1C1 = "=RC[-1]-RC[-2]"  '***was "=RC[-2]-RC[-1]" for residuals
+      rngSavings.FormulaR1C1 = "=RC[-1]-RC[-2]"
    End If
     
    Range("A39:K39").Font.Bold = True
@@ -1115,7 +1151,7 @@ Sub NormalizeAnnual(strPeriod As String, Optional strAutomate As Variant = "Manu
    If strPeriod = "Base" Or strPeriod = "BasePost" Or strPeriod = "BaseMonthly" Or strPeriod = "BasePostMonthly" Then
       iCol = 6
       If strNrmlzBillingData = "NrmlzBillingData" Then iCol = 9
-      If strMV_DaytypeOrOccupancy = "Occ" Or strMV_DaytypeOrOccupancy = "Hour" Or strPeriod = "BaseMonthly" Or strPeriod = "BasePostMonthly" Or strUseOrRate = "Cons" Then
+      If strMV_DaytypeOrOccupancy = "Occ" Or strPeriod = "BaseMonthly" Or strPeriod = "BasePostMonthly" Or strUseOrRate = "Cons" Then
          strFormulaStart = "="
       Else
          strFormulaStart = "=24*"
@@ -1138,7 +1174,7 @@ Sub NormalizeAnnual(strPeriod As String, Optional strAutomate As Variant = "Manu
    If strPeriod = "Post" Or strPeriod = "BasePost" Or strPeriod = "PostMonthly" Or strPeriod = "BasePostMonthly" Then
       iCol = 5
       If strNrmlzBillingData = "NrmlzBillingData" Then iCol = 8
-      If strMV_DaytypeOrOccupancy = "Occ" Or strMV_DaytypeOrOccupancy = "Hour" Or strPeriod = "PostMonthly" Or strPeriod = "BasePostMonthly" Or strUseOrRate = "Cons" Then
+      If strMV_DaytypeOrOccupancy = "Occ" Or strPeriod = "PostMonthly" Or strPeriod = "BasePostMonthly" Or strUseOrRate = "Cons" Then
          strFormulaStart = "="
       Else
          strFormulaStart = "=24*"
@@ -1207,7 +1243,7 @@ ProcExit:
    Set rngDaysInPeriod = Nothing
    'Set rngFirstBaseRegressEqn = Nothing
 
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
 
 ErrorHandler:

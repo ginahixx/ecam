@@ -73,7 +73,7 @@ On Error GoTo ErrorHandler
 
         Set rngComboHdr = rngHeaders.Find("ComboCats")
         If Not rngComboHdr Is Nothing Then
-            If Len(rngComHdr.Offset(1, 0)) < 2 Then Range(rngComboHdr.Offset(1, 0), rngComboHdr.Offset(iRows, 0)).Clear
+            If Len(rngComboHdr.Offset(1, 0)) < 2 Then Range(rngComboHdr.Offset(1, 0), rngComboHdr.Offset(iRows, 0)).Clear
         End If
     '    If .Range("C6").End(xlToRight).Value = "ComboCats" Then .Range(Range("C6").End(xlToRight), .Range("C6").End(xlToRight).Offset(iRows, 0)).Clear
     End With

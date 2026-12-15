@@ -260,10 +260,10 @@ Sub UpdateCalcsDaily()
    Dim rngBillingkWh As Range
    Dim rngBillingDemand As Range
    Dim rngBillingInputDuration As Range
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    Dim i As Integer
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
    Application.StatusBar = "Calculating Average Daily Use Temperature"
@@ -354,7 +354,7 @@ ProcExit:
    Set rngBillingkWh = Nothing
    Set rngBillingDemand = Nothing
    Set rngBillingInputDuration = Nothing
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
 
 ErrorHandler:

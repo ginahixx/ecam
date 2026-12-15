@@ -31,7 +31,7 @@ Sub ReplaceNames()
         'Check to see if point has been mapped
         If cel2 <> "" Then
             'Point has been mapped
-            Set C = rngHeaders.Find(cel.Value, LookIn:=xlValues, LookAt:=xlWhole)
+            Set C = rngHeaders.Find(cel.Value, LookIn:=xlValues, lookat:=xlWhole)
             If Not C Is Nothing Then
                 'Point name was found in original list of headers, so move the original name up 2 rows,
                 'and put mapped name in headers

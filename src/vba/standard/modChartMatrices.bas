@@ -93,6 +93,7 @@ Sub ChartMatrixCreation(strMatrixSheetName)
    Dim DepthPercent As Integer
    Dim WS As Worksheet
    Dim objButton As Object
+   Dim strMVdaytypeOrOccupancy As String
     
    '    Dim iMatrix As Integer  '''''' This was intended to be passed byVal, and used for re-ordering,
    '''''' as well as first Matrix creation.  Re-ordering is not completed.
@@ -122,6 +123,12 @@ Sub ChartMatrixCreation(strMatrixSheetName)
             End If
          End If
          '            End If
+      End If
+      If strMatrixSheetName = "BaseChartMatrix" Or strMatrixSheetName = "PostChartMatrix" Then
+        strMVdaytypeOrOccupancy = Evaluate(ActiveWorkbook.Names("mvDaytypeOrOccupancy").Value)
+        If strMVdaytypeOrOccupancy = "Occ" Then
+            iColMax = 4
+        End If
       End If
 
       For iLooper = 1 To numCharts
@@ -396,7 +403,7 @@ Sub ChartsWithBaseAndPost()
    Dim pTabl As PivotTable
    Dim iPtabl As Integer
    Dim iColsPerPT As Integer
-   Dim strMvDaytypeOrOccupancy As String
+   Dim strMVdaytypeOrOccupancy As String
    Dim strWSbase As String
    Dim strWSpost As String
    Dim gsFuel As String
@@ -407,13 +414,13 @@ Sub ChartsWithBaseAndPost()
    Dim strMatrixSheetName As String
 
    iColsPerPT = Evaluate(ActiveWorkbook.Names("iColsPerPT").Value)
-   strMvDaytypeOrOccupancy = Evaluate(ActiveWorkbook.Names("mvDaytypeOrOccupancy").Value)
+   strMVdaytypeOrOccupancy = Evaluate(ActiveWorkbook.Names("mvDaytypeOrOccupancy").Value)
 
    If NameExists("strFuel") Then gsFuel = Evaluate(ActiveWorkbook.Names("strFuel").Value)
    If NameExists("gsFuel") Then gsFuel = Evaluate(ActiveWorkbook.Names("gsFuel").Value)
 
-   strWSbase = "Base" & "By" & strMvDaytypeOrOccupancy & gsFuel
-   strWSpost = "Post" & "By" & strMvDaytypeOrOccupancy & gsFuel
+   strWSbase = "Base" & "By" & strMVdaytypeOrOccupancy & gsFuel
+   strWSpost = "Post" & "By" & strMVdaytypeOrOccupancy & gsFuel
    If SheetExists(strWSbase) And SheetExists(strWSpost) Then
       Set wsBase = Worksheets(strWSbase)
       Set wsPost = Worksheets(strWSpost)
@@ -479,13 +486,16 @@ Sub ChartModelMatrixPrep(strMatrixSheetName As String)
     
    For iChtObj = 1 To iChtObjects
       ' The Application.Wait statements are needed to avoid an error at the .Copy and/or .Paste statements
+      On Error Resume Next
       Application.Wait (Now + TimeValue("00:00:01"))
       ActiveSheet.ChartObjects("Chart" & iChtObj).Chart.ChartArea.Copy
+      On Error GoTo 0
 '      newHour = Hour(Now())
 '      newMinute = Minute(Now())
 '      newsecond = Second(Now()) + 1
 '      waitTime = TimeSerial(newHour, newMinute, newsecond)
 '      Application.Wait waitTime
+      Application.Wait (Now + TimeValue("00:00:01"))
       Application.Wait (Now + TimeValue("00:00:01"))
       Worksheets(strMatrixSheetName).Paste
    Next iChtObj

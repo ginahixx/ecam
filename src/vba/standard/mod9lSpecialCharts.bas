@@ -16,6 +16,9 @@ Attribute VB_Name = "mod9lSpecialCharts"
 'limitations under the License.
 '===========================================================================
 
+Public rngResidsHeader As Range
+Public intLagsToPlot As Integer
+
 Sub GroupPTField(dblMinValue As Double, dblMaxValue As Double, dblIntervalWidth As Double)
     ActiveSheet.PivotTables("ptECAM1").RowFields(1).LabelRange.Group Start:=dblMinValue, End:=dblMaxValue, by:=dblIntervalWidth
 End Sub
@@ -24,9 +27,9 @@ Sub CreateLoadDurationChart()
 'gh November 2015 added error handling and suspend
 On Error GoTo ErrorHandler
     Const csProc As String = "CreateLoadDurationChart"
-    Dim blocalsuspend As Boolean
+    Dim bLocalSuspend As Boolean
 
-    blocalsuspend = Not gbSuspended
+    bLocalSuspend = Not gbSuspended
     If Not gbSuspended Then Call SuspendStart
     
     Call CreateLoadDuration("ptLoadDuration")
@@ -45,7 +48,7 @@ ProcExit:
 
     Set rngData = Nothing
 '    Application.ScreenUpdating = True
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
     Exit Sub
 
 ErrorHandler:
@@ -59,7 +62,7 @@ Sub CreateLoadDuration(WkshtName As String)
    'gh 10/2/15 added error handling and suspend
    On Error GoTo ErrorHandler
    Const csProc As String = "CreateLoadDuration"
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    Dim cel As Range
    Dim strTitle1 As String
    Dim strTitle2 As String
@@ -68,7 +71,7 @@ Sub CreateLoadDuration(WkshtName As String)
    Dim rngHeaders As Range
    Dim iCel As Integer
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
    If SheetExists("pt1") = True Then gbIsECAM = True
@@ -207,7 +210,7 @@ ProcExit:
    Set cel = Nothing
    Set rngData = Nothing
    'Application.Calculation = lngCalcSetting
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
 
 ErrorHandler:
@@ -233,7 +236,7 @@ Sub CreateLoadDurationChartFromPT()
     Dim mySeries As Series
     Dim seriesName As String
     Dim seriesValues As String
-    Dim seriesXValues As String
+    Dim seriesXvalues As String
     Dim numFields As Integer
     Dim i As Integer
     Dim myRange As Range
@@ -265,17 +268,17 @@ Sub CreateLoadDurationChartFromPT()
         ActiveChart.SeriesCollection.NewSeries
         seriesName = "'" & WS.Name & "'!pt" & iptName & "FieldName" & Format(i, "00")
         seriesValues = "'" & WS.Name & "'!pt" & iptName & "Field" & Format(i, "00")
-        seriesXValues = "'" & WS.Name & "'!pt" & iptName & "Field0Category"
+        seriesXvalues = "'" & WS.Name & "'!pt" & iptName & "Field0Category"
         '        ActiveChart.SeriesCollection(i).Name = "=" & seriesName
         ActiveChart.SeriesCollection(i).Values = "=" & seriesValues
-        ActiveChart.SeriesCollection(i).XValues = "=" & seriesXValues
+        ActiveChart.SeriesCollection(i).XValues = "=" & seriesXvalues
         ActiveChart.SeriesCollection(i).Name = "=" & seriesName
         '        ActiveChart.SeriesCollection(i).MarkerSize = 3
     Next i
 
     '    ActiveChart.SeriesCollection(1).Delete
     ActiveChart.ChartType = xlColumnClustered
-    ActiveChart.location where:=xlLocationAsObject, Name:=WS.Name
+    ActiveChart.Location where:=xlLocationAsObject, Name:=WS.Name
     ActiveChart.Legend.Font.Size = 8
     ActiveChart.ChartArea.AutoScaleFont = False
     ActiveSheet.DrawingObjects(1).Placement = xlMove
@@ -291,6 +294,8 @@ Sub CreateLoadDurationChartFromPT()
 End Sub ' CreateLoadDurationChartFromPT
 
 Sub CreateResidualsCharts()
+    'Called from MVcontrol
+    '
     Dim iptName As Integer
     Dim pvtTable As PivotTable
     Dim WS As Worksheet
@@ -311,30 +316,40 @@ Sub CreateResidualsCharts()
         Call ResidualsTimeChartFromPT(iptName)
         With ActiveChart
             .Parent.Name = "ResidsTime" & iptName
-            .Parent.Left = pvtTable.TableRange1.Cells(6, 1).Left
-            .Parent.Top = pvtTable.TableRange1.Cells(6, 1).Top
+            If Mid(ActiveSheet.Name, 5, 5) = "Sumry" Then
+                .Parent.Left = Range("L19").Left
+                .Parent.Top = Range("L19").Top
+            Else
+                .Parent.Left = pvtTable.TableRange1.Cells(6, 1).Left
+                .Parent.Top = pvtTable.TableRange1.Cells(6, 1).Top
+            End If
             iLeft = .Parent.Left
             iWidth = .Parent.Width
         End With
-        Call SelectionNotPivotTable
-        Call ResidualsLagChartFromPT(iptName)
-        With ActiveChart
-            .Parent.Name = "ResidsLag" & iptName
-'            .Parent.Left = pvtTable.TableRange1.Cells(6, 7).Left
-'            .Parent.Left = ActiveSheet.ChartObjects(.Parent.Index - 1).Left + ActiveSheet.ChartObjects(.Parent.Index - 1).Width
-            .Parent.Left = iLeft + iWidth
-            .Parent.Top = pvtTable.TableRange1.Cells(6, 7).Top
-        End With
-        Call SelectionNotPivotTable
+'        Call SelectionNotPivotTable
+'        Call ResidualsLagChartFromPT(iptName)
+'        With ActiveChart
+'            .Parent.Name = "ResidsLag" & iptName
+'            .Parent.Left = iLeft + iWidth
+'            .Parent.Top = pvtTable.TableRange1.Cells(6, 7).Top
+'        End With
+    Next nPT
+    
+    Call SelectionNotPivotTable
+    If Mid(ActiveSheet.Name, 5, 5) = "Sumry" Then
         Call ResidualsHistogram(iptName)
         With ActiveChart
             .Parent.Name = "ResidsHist" & iptName
-            .Parent.Left = pvtTable.TableRange1.Cells(27, 1).Left
-'            .Parent.Top = pvtTable.TableRange1.Cells(27, 1).Top
-            .Parent.Top = ActiveSheet.ChartObjects(.Parent.Index - 1).Top + ActiveSheet.ChartObjects(.Parent.Index - 2).Height
+            If Mid(ActiveSheet.Name, 5, 5) = "Sumry" Then
+                .Parent.Left = Range("L1").Left + ActiveSheet.ChartObjects("ModelsTime2").Width + 1
+                .Parent.Top = Range("V1").Top
+            Else
+                .Parent.Left = pvtTable.TableRange1.Cells(27, 1).Left
+                .Parent.Top = ActiveSheet.ChartObjects(.Parent.Index - 1).Top + ActiveSheet.ChartObjects(.Parent.Index - 2).Height
+            End If
         End With
-    Next nPT
-    
+    End If
+
     Set WS = Nothing
     Set pvtTable = Nothing
     'Application.ScreenUpdating = True  'gh 11/19/15
@@ -344,12 +359,12 @@ Sub ResidualsLagChartFromPT(iptName As Integer)
     Dim strSheetName As String
     Dim seriesName As String
     Dim seriesValues As String
-    Dim seriesXValues As String
+    Dim seriesXvalues As String
 
     strSheetName = ActiveSheet.Name
 '    ActiveSheet.Shapes.AddChart.Select
     Charts.Add
-    ActiveChart.location where:=xlLocationAsObject, Name:=strSheetName
+    ActiveChart.Location where:=xlLocationAsObject, Name:=strSheetName
     With ActiveChart
         .Parent.Name = "ResidsLag" & nPT
         .ChartType = xlXYScatter
@@ -413,7 +428,7 @@ Sub ResidualsLagChartFromPT(iptName As Integer)
 '            .InsideWidth = .InsideHeight
 '            .Width -(.Width - .InsideWidth) = .Height - (.Height - .InsideHeight)
             .Width = .Height - (.Height - .InsideHeight) + (.Width - .InsideWidth)
-'            If val(application.Version) < 12 Then .Width = 1000
+'            If Val(Val(Application.Version)) < 12 Then .Width = 1000
             .Width = 1000
         End With
     End With
@@ -444,7 +459,7 @@ Sub ModelsTimeChartFromPT(iptName As Integer, strBasePostSvgs As String)
    Dim strWSname As String
    Dim seriesName As String
    Dim seriesValues As String
-   Dim seriesXValues As String
+   Dim seriesXvalues As String
    Dim cht As Chart
    Dim chtObj As ChartObject
    Dim strName As String
@@ -479,22 +494,26 @@ Sub ModelsTimeChartFromPT(iptName As Integer, strBasePostSvgs As String)
       .SeriesCollection.NewSeries
       seriesValues = "'" & strWSname & "'!pt" & iptName & "Field02"
       If strNrmlzBillingData = "NrmlzBillingData" Then seriesValues = "'" & strWSname & "'!pt" & iptName & "Field10"
-      seriesXValues = "'" & strWSname & "'!pt" & iptName & "Field0Category"
+      seriesXvalues = "'" & strWSname & "'!pt" & iptName & "Field0Category"
       With .SeriesCollection(1)
          .Values = "=" & seriesValues
-         .XValues = "=" & seriesXValues
+         .XValues = "=" & seriesXvalues
          .Name = strName     '"=""Baseline"""
       End With
         
       .SeriesCollection.NewSeries
-      seriesValues = "'" & strWSname & "'!pt" & iptName & "Field03"
+      If strMV_DaytypeOrOccupancy = "Occ" Then
+        seriesValues = "'" & strWSname & "'!pt" & iptName & "Field09"
+      Else
+        seriesValues = "'" & strWSname & "'!pt" & iptName & "Field03"
+      End If
       If strNrmlzBillingData = "NrmlzBillingData" Then seriesValues = "'" & strWSname & "'!pt" & iptName & "Field11"
-      seriesXValues = "'" & strWSname & "'!pt" & iptName & "Field0Category"
+      seriesXvalues = "'" & strWSname & "'!pt" & iptName & "Field0Category"
       With .SeriesCollection(2)
          .Values = "=" & seriesValues
-         .XValues = "=" & seriesXValues
+         .XValues = "=" & seriesXvalues
 '         .Name = "=""Modeled Baseline"""
-         .Name = "Modeled " & strName
+         .Name = "Modeled " ' & strName
       End With
         
       If strBasePostSvgs = "Savings" Then
@@ -502,20 +521,24 @@ Sub ModelsTimeChartFromPT(iptName As Integer, strBasePostSvgs As String)
          .SeriesCollection.NewSeries
          seriesValues = "'" & strWSname & "'!pt" & iptName & "Field02"
          If strNrmlzBillingData = "NrmlzBillingData" Then seriesValues = "'" & strWSname & "'!pt" & iptName & "Field10"
-         seriesXValues = "'" & strWSname & "'!pt" & iptName & "Field0Category"
+         seriesXvalues = "'" & strWSname & "'!pt" & iptName & "Field0Category"
          With .SeriesCollection(3)
             .Values = "=" & seriesValues
-            .XValues = "=" & seriesXValues
+            .XValues = "=" & seriesXvalues
             .Name = "=""Post"""
          End With
             
          .SeriesCollection.NewSeries
-         seriesValues = "'" & strWSname & "'!pt" & iptName & "Field03"
+         If strMV_DaytypeOrOccupancy = "Occ" Then
+              seriesValues = "'" & strWSname & "'!pt" & iptName & "Field09"
+         Else
+              seriesValues = "'" & strWSname & "'!pt" & iptName & "Field03"
+         End If
          If strNrmlzBillingData = "NrmlzBillingData" Then seriesValues = "'" & strWSname & "'!pt" & iptName & "Field11"
-         seriesXValues = "'" & strWSname & "'!pt" & iptName & "Field0Category"
+         seriesXvalues = "'" & strWSname & "'!pt" & iptName & "Field0Category"
          With .SeriesCollection(4)
             .Values = "=" & seriesValues
-            .XValues = "=" & seriesXValues
+            .XValues = "=" & seriesXvalues
             .Name = "=""Adjusted Baseline"""
          End With
       End If
@@ -524,8 +547,14 @@ Sub ModelsTimeChartFromPT(iptName As Integer, strBasePostSvgs As String)
         
       With .Parent
          .Name = "ModelsTime" & nPT
-         .Left = ActiveSheet.Range("E17").Left
-         .Top = ActiveSheet.Range("E17").Top
+         If strBasePostSvgs <> "Savings" Then
+            .Left = ActiveSheet.Range("L1").Left
+            .Top = ActiveSheet.Range("L1").Top
+            .Height = 270
+        Else
+            .Left = ActiveSheet.Range("E16").Left
+            .Top = ActiveSheet.Range("E16").Top
+         End If
       End With
 
       .SetElement (msoElementChartTitleAboveChart)
@@ -534,6 +563,8 @@ Sub ModelsTimeChartFromPT(iptName As Integer, strBasePostSvgs As String)
          .Characters.Font.Size = 12
          .Font.Bold = True
       End With
+      
+      .PlotArea.Width = .ChartArea.Width - .PlotArea.Left
     
       '        With .FullSeriesCollection(1)
       With .SeriesCollection(1)
@@ -659,12 +690,16 @@ Sub ModelsTimeChartFromPT(iptName As Integer, strBasePostSvgs As String)
          .Top = 15
          '                .Height = 293
          'small PlotArea.Height to give room for "ddd, m/d/yy" format for dates, plus room for 1-line legend.
-         .Height = 230    'was .height- ActiveChart.Legend.Height; changed to increase .ChartArea.Height for multi-line legends.
+         .Height = 210  '230    'was .height- ActiveChart.Legend.Height; changed to increase .ChartArea.Height for multi-line legends.
       End With
-
-      On Error GoTo 0
+      
+      .Legend.Left = .PlotArea.InsideLeft + .PlotArea.InsideWidth - .Legend.Width  ' - 5
+      .Legend.Top = 0
 
    End With
+   
+   On Error GoTo 0
+
 End Sub    'ModelsTimeChartFromPT
 
 Sub TestResidsTimeChart()
@@ -685,7 +720,7 @@ Sub ResidualsTimeChartFromPT(iptName As Integer)
    Dim strName As String
    Dim seriesName As String
    Dim seriesValues As String
-   Dim seriesXValues As String
+   Dim seriesXvalues As String
    Dim iFieldNum As Integer
    Dim dblPctChg As Double
    Dim dblSlopeCoeff As Double
@@ -711,10 +746,7 @@ Sub ResidualsTimeChartFromPT(iptName As Integer)
    
    
    strDataRngFormula = WS.Names(strWSname & "!pt" & iptName & "dataRngMax").RefersToR1C1
-'   iTextToReplace = 2
-'   If Left(Right(strDataRngFormula, iTextToReplace), 1) = "C" Then iTextToReplace = 1
-'   strDataRngFormula = Left(strDataRngFormula, Len(strDataRngFormula) - iTextToReplace) & iCol
-'   ActiveWorkbook.ActiveSheet.Names.Add Name:=strWSname & "!pt" & iptName & "dataRngMax", RefersToR1C1:=strDataRngFormula
+   
    iTextToReplace = Len(strDataRngFormula) - InStrRev(strDataRngFormula, "C")
    strDataRngFormula = Left(strDataRngFormula, Len(strDataRngFormula) - iTextToReplace) & iCol
    ActiveWorkbook.ActiveSheet.Names.Add Name:=strWSname & "!pt" & iptName & "dataRngMax", RefersToR1C1:=strDataRngFormula
@@ -727,42 +759,49 @@ Sub ResidualsTimeChartFromPT(iptName As Integer)
    WS.Names.Add Name:=strName, RefersToR1C1:="=INDEX(pt" & iptName & "dataRange,2," & iFieldNum + 1 & ")" & ":" & "INDEX(pt" & iptName & "dataRange," & strWSname & "!pt" & iptName & "NumRows-0," & iFieldNum & "+1)"
    
    Charts.Add
-   ActiveChart.location where:=xlLocationAsObject, Name:=strWSname
+   ActiveChart.Location where:=xlLocationAsObject, Name:=strWSname
    With ActiveChart
       .Parent.Name = "ResidsTime" & nPT
       .ChartType = xlXYScatter
       .SeriesCollection.NewSeries
       seriesValues = "'" & strWSname & "'!pt" & iptName & "Field08"
-      seriesXValues = "'" & strWSname & "'!pt" & iptName & "Field0Category"
+      seriesXvalues = "'" & strWSname & "'!pt" & iptName & "Field0Category"
       With .SeriesCollection(1)
          .Values = "=" & seriesValues
-         .XValues = "=" & seriesXValues
+         .XValues = "=" & seriesXvalues
          .Name = "=""Residuals vs. Time"""
       End With
 
       Call FormatScatterChartStandard
       
-      dblSlopeCoeff = Application.WorksheetFunction.Slope(Evaluate(seriesValues), Evaluate(seriesXValues))
-      dblPctChg = dblSlopeCoeff * (Application.WorksheetFunction.Max(Evaluate(seriesXValues)) - Application.WorksheetFunction.Min(Evaluate(seriesXValues)))
-      dblSlopeSE = Application.WorksheetFunction.StEyx(Evaluate(seriesValues), Evaluate(seriesXValues)) * Sqr(1 / Application.WorksheetFunction.DevSq(Evaluate(seriesXValues)))
-      dblSlopeTstat = Abs(dblSlopeCoeff / dblSlopeSE)
-      rndSlopeTstat = Round(dblSlopeTstat, 2)
-      rndCritTstat = Round(Range("C23").Value, 2)
+      ActiveChart.Parent.Height = 270
       
-      If dblSlopeTstat > Range("C23").Value Then
-         strSignif = "Slope t-statistic (" & rndSlopeTstat & ") > critical t-statistic (" & rndCritTstat & ")."
-         strSignif = strSignif & vbCrLf & "Slope is statistically significant."
-      Else
-         strSignif = "Slope t-statistic (" & rndSlopeTstat & ") < critical t-statistic (" & rndCritTstat & ")."
-         strSignif = strSignif & vbCrLf & "Slope is NOT statistically significant."
+      dblSlopeCoeff = Application.WorksheetFunction.Slope(Evaluate(seriesValues), Evaluate(seriesXvalues))
+      dblPctChg = dblSlopeCoeff * (Application.WorksheetFunction.Max(Evaluate(seriesXvalues)) - Application.WorksheetFunction.Min(Evaluate(seriesXvalues)))
+      If Application.WorksheetFunction.Count(Evaluate(seriesXvalues)) > 2 And Application.WorksheetFunction.DevSq(Evaluate(seriesValues)) > 0 Then
+        dblSlopeSE = Application.WorksheetFunction.StEyx(Evaluate(seriesValues), Evaluate(seriesXvalues)) * Sqr(1 / Application.WorksheetFunction.DevSq(Evaluate(seriesXvalues)))
+        dblSlopeTstat = Abs(dblSlopeCoeff / dblSlopeSE)
+        rndSlopeTstat = Round(dblSlopeTstat, 2)
+        rndCritTstat = Round(Range("C23").Offset(0, (iptName - 1) * iColsPerPT).Value, 2)
+        
+        If dblSlopeTstat > Range("C23").Offset(0, (iptName - 1) * iColsPerPT).Value Then
+           strSignif = "Slope t-statistic (" & rndSlopeTstat & ") > critical t-statistic (" & rndCritTstat & ")."
+           strSignif = strSignif & vbCrLf & "Slope is statistically significant."
+        Else
+           strSignif = "Slope t-statistic (" & rndSlopeTstat & ") < critical t-statistic (" & rndCritTstat & ")."
+           strSignif = strSignif & vbCrLf & "Slope is NOT statistically significant."
+        End If
+        strTextBox = "Approximately " & Format(dblPctChg, "0.00%") & " change in energy use during period."
+        strTextBox = strTextBox & vbCrLf & strSignif
       End If
-      strTextBox = "Approximately " & Format(dblPctChg, "0.0%") & " change in energy use during period."
-      strTextBox = strTextBox & vbCrLf & strSignif
       
-      ActiveChart.Shapes.AddTextbox(msoTextOrientationHorizontal, 96, 33, 290, 49).Select
-      Selection.ShapeRange(1).TextFrame2.TextRange.Characters.Text = strTextBox
-      Selection.ShapeRange.TextFrame2.TextRange.ParagraphFormat.Alignment = msoAlignCenter
-      Selection.ShapeRange.Fill.ForeColor.RGB = RGB(255, 255, 255)
+      If Application.WorksheetFunction.DevSq(Evaluate(seriesValues)) > 0 Then
+        ActiveChart.Shapes.AddTextbox(msoTextOrientationHorizontal, 96, 33, 290, 46).Select
+        Selection.ShapeRange.TextFrame2.TextRange.Font.Size = 10
+        Selection.ShapeRange(1).TextFrame2.TextRange.Characters.Text = strTextBox
+        Selection.ShapeRange.TextFrame2.TextRange.ParagraphFormat.Alignment = msoAlignCenter
+        Selection.ShapeRange.Fill.ForeColor.RGB = RGB(255, 255, 255)
+      End If
 
       .HasTitle = True
       With .ChartTitle
@@ -777,14 +816,14 @@ Sub ResidualsTimeChartFromPT(iptName As Integer)
          '         .MarkerSize = 3
          .MarkerStyle = xlNone
          With .Border
-            .Color = RGB(86, 67, 109)
+            .Color = RGB(70, 116, 198)  'RGB(86, 67, 109)
             .Weight = xlThin
             .LineStyle = xlContinuous
          End With
          .Trendlines.Add
          With .Trendlines(1).Format.Line
-            .ForeColor.RGB = RGB(255, 0, 0)
-            .Weight = 1.5
+            .ForeColor.RGB = RGB(220, 0, 0)
+            .Weight = 2.5
          End With
       End With
 
@@ -817,9 +856,6 @@ Sub ResidualsTimeChartFromPT(iptName As Integer)
          If dblMax - dblMin < 14.01 Then
             .MajorUnit = 1
          End If
-         '        If dblMax - dblMin < 7.01 Then
-         '            .TickLabels.NumberFormat = "[$-409]ddd, m/d/yy h:mm AM/PM;@"
-         '        End If
          If dblMax - dblMin < 4.01 Then
             .TickLabels.NumberFormat = "[$-409]ddd, m/d/yy h:mm AM/PM;@"
             .MajorUnit = 0.5
@@ -848,6 +884,10 @@ Sub TestHist()
     Call ResidualsHistogram(1)
 End Sub
 
+Sub TestColorHistogramColumns()
+ActiveChart.SeriesCollection(1).Format.Fill.ForeColor.RGB = RGB(70, 116, 198)
+End Sub
+
 Sub ResidualsHistogram(iptName As Integer)
     Dim iCol As Integer
     Dim iBins As Integer
@@ -855,14 +895,18 @@ Sub ResidualsHistogram(iptName As Integer)
     Dim rngChart As Range
     Dim strSheet As String
 
-'    iBins = 10
-    iBins = 9  ''' changed 6/27/2014 to place value of 0 in middle of center bin.
+    iBins = 9
+    iBins = 11  ''' changed 4/7/2021 since there are more values when the histogram includes the full model instead of just a submodel.
 
     Application.ScreenUpdating = False
     On Error GoTo 100
 
-    iCol = ActiveSheet.PivotTables("ptECAM" & iptName).TableRange1.Cells(1, 1).Offset(0, 6).Column
-    Set rngFirst = Cells(9, iCol)
+    If Mid(ActiveSheet.Name, 5, 5) = "Sumry" Then
+        Set rngFirst = Range("W19")
+    Else
+        iCol = ActiveSheet.PivotTables("ptECAM" & iptName).TableRange1.Cells(1, 1).Offset(0, 6).Column
+        Set rngFirst = Cells(9, iCol)
+    End If
 
     rngFirst.FormulaR1C1 = "Residuals"
     rngFirst.Offset(1, 0).FormulaR1C1 = "Min"
@@ -883,39 +927,49 @@ Sub ResidualsHistogram(iptName As Integer)
     End If
     
     rngFirst.Offset(2, 1).FormulaR1C1 = iBins
-    rngFirst.Offset(2, 3).FormulaR1C1 = "=(R10C-R10C[-2])/R11C[-2]"
-    rngFirst.Offset(3, 1).FormulaR1C1 = "2"
+    rngFirst.Offset(2, 3).FormulaR1C1 = "=(R[-1]C-R[-1]C[-2])/RC[-2]"
+    rngFirst.Offset(3, 1).Value = "2"
     rngFirst.Offset(3, 3).FormulaR1C1 = _
-    "=IF(ISERROR(FIND(""."",ROUND(R11C,R12C[-2]-1-INT(LOG10(ABS(R11C)))))),""#,##0"",""#,##0."" & REPT(""0"",LEN(ROUND(R11C,R12C[-2]-1-INT(LOG10(ABS(R11C)))))-FIND(""."",ROUND(R11C,R12C[-2]-1-INT(LOG10(ABS(R11C)))))))"
-    rngFirst.Offset(5, 0).FormulaR1C1 = "=R10C[+1]"
-    Range(rngFirst.Offset(6, 0), rngFirst.Offset(6 + iBins - 1, 0)).FormulaR1C1 = "=R11C[+3]+R[-1]C"
-    rngFirst.Offset(5, 1).FormulaR1C1 = "=""<""&TEXT(RC[-1],R12C[+2])"
-    Range(rngFirst.Offset(6, 1), rngFirst.Offset(6 + iBins - 1, 1)).FormulaR1C1 = "=TEXT(R[-1]C[-1],R12C[+2]) & "" to "" & TEXT(RC[-1],R12C[+2])"
-    rngFirst.Offset(6 + iBins, 1).FormulaR1C1 = "="">="" & TEXT(R[-1]C[-1],R12C[+2])"
+    "=IF(ISERROR(FIND(""."",ROUND(R[-1]C,RC[-2]-1-INT(LOG10(ABS(R[-1]C)))))),""#,##0"",""#,##0."" & REPT(""0"",LEN(ROUND(R[-1]C,RC[-2]-1-INT(LOG10(ABS(R[-1]C)))))-FIND(""."",ROUND(R[-1]C,RC[-2]-1-INT(LOG10(ABS(R[-1]C)))))))"
+    rngFirst.Offset(5, 0).FormulaR1C1 = "=R[-4]C[+1]"
+    Range(rngFirst.Offset(6, 0), rngFirst.Offset(6 + iBins - 1, 0)).FormulaR1C1 = "=R" & rngFirst.Row + 2 & "C[+3]+R[-1]C"
+    rngFirst.Offset(5, 1).FormulaR1C1 = "=""<""&TEXT(RC[-1],R" & rngFirst.Row + 3 & "C[+2])"
+    Range(rngFirst.Offset(6, 1), rngFirst.Offset(6 + iBins - 1, 1)).FormulaR1C1 = "=TEXT(R[-1]C[-1],R" & rngFirst.Row + 3 & "C[+2]) & "" to "" & TEXT(RC[-1],R" & rngFirst.Row + 3 & "C[+2])"
+    rngFirst.Offset(6 + iBins, 1).FormulaR1C1 = "="">="" & TEXT(R[-1]C[-1],R" & rngFirst.Row + 3 & "C[+2])"
     rngFirst.Offset(5, 2).FormulaR1C1 = "=COUNTIF(Residuals" & iptName & ",""<"" &RC[-2])"
     Range(rngFirst.Offset(6, 2), rngFirst.Offset(6 + iBins - 1, 2)).FormulaR1C1 = "=COUNTIF(Residuals" & iptName & ",""<""&RC[-2])-SUM(R14C:R[-1]C)"
-    rngFirst.Offset(6 + iBins - 1, 2).FormulaR1C1 = "=COUNTIF(Residuals" & iptName & ","">=""&R[-1]C[-2])"
+    rngFirst.Offset(6 + iBins, 2).FormulaR1C1 = "=COUNTIF(Residuals" & iptName & ","">=""&R[-1]C[-2])"
 
+    If strMV_FormulasToValues = "Yes" Then
+        Range(rngFirst, rngFirst.Offset(15, 3)).FormulaR1C1 = Range(rngFirst, rngFirst.Offset(15, 3)).Value
+    End If
+    
     Set rngChart = Range(rngFirst.Offset(4, 1), rngFirst.Offset(4 + iBins + 2, 2))
+    
     On Error GoTo 0    'TEMPORARY
     strSheetName = ActiveSheet.Name
     Charts.Add
-    ActiveChart.location where:=xlLocationAsObject, Name:=strSheetName
+    ActiveChart.Location where:=xlLocationAsObject, Name:=strSheetName
     With ActiveChart
         .ChartType = xlColumnClustered
         .SetSourceData source:=rngChart
         .ChartGroups(1).GapWidth = 80
         With .SeriesCollection(1)
             With .Border
-                .ColorIndex = 18
+'                .ColorIndex = 18
                 .Weight = xlThin
                 .LineStyle = xlContinuous
             End With
             .Interior.ColorIndex = 18
+            On Error Resume Next
+            .Format.Line.Visible = msoFalse
+            .Format.Fill.ForeColor.RGB = RGB(70, 116, 198)
+            On Error GoTo 0
+
         End With
 
         Call FormatChartStandard
-        .Parent.Height = 303
+        .Parent.Height = 270
         .Parent.Width = 460
 
         .Legend.Delete
@@ -931,21 +985,376 @@ Sub ResidualsHistogram(iptName As Integer)
             .AxisTitle.Font.Size = 10
         End With
         With .Axes(xlCategory, xlPrimary)
+            .TickLabels.Font.Size = 9
             .HasTitle = True
-            .AxisTitle.Text = "Residuals ValueBin"
+            .AxisTitle.Text = "Residuals Value Bin"
             .AxisTitle.Font.Size = 9
         End With
-
     End With
     Set rngFirst = Nothing
     Set rngChart = Nothing
     Exit Sub
 
 100 On Error Resume Next
-    MsgBox "Error in Sub Residuals Histogram", , "Unhandled Error"
+    MsgBox "Error in Sub ResidualsHistogram", , "Unhandled Error"
     Set rngFirst = Nothing
     Set rngChart = Nothing
     Application.ScreenUpdating = True
 
 End Sub    'ResidualsHistogram
 
+Sub ACF_Chart()
+Dim chtObj As ChartObject
+Dim seriesValues As String
+Dim seriesXvalues As String
+Dim iCharts As Integer
+
+    
+If strMV_DaytypeOrOccupancy = "Occ" Then
+    iColOffset = 5
+Else
+    iColOffset = 11
+End If
+
+On Error Resume Next
+ActiveSheet.ChartObjects("ACFchart").Delete
+On Error GoTo 0
+Set chtObj = ActiveSheet.ChartObjects.Add(Left:=Columns(12).Left + ActiveSheet.ChartObjects("ModelsTime2").Width + 1, Top:=Rows(19).Top, Height:=270, Width:=460)
+    
+chtObj.Select
+
+With ActiveChart
+    .Parent.Name = "ACFchart"
+    .SeriesCollection.NewSeries
+    .SeriesCollection(1).Name = "CorrCoeff"
+    seriesValues = "'" & ActiveSheet.Name & "'!" & Range(rngResidsHeader.Offset(1, iColOffset + 1), rngResidsHeader.Offset(intLagsToPlot + 1, iColOffset + 1)).Address
+    .SeriesCollection(1).Values = seriesValues
+    seriesXvalues = "'" & ActiveSheet.Name & "'!" & Range(rngResidsHeader.Offset(1, iColOffset), rngResidsHeader.Offset(intLagsToPlot + 1, iColOffset)).Address
+    .SeriesCollection(1).XValues = seriesXvalues
+    On Error Resume Next
+    .ChartArea.AutoScaleFont = False
+    On Error GoTo 0
+    
+    Call FormatACFchart
+    
+    .ChartTitle.Text = "Autocorrelation Function Chart"
+    .ChartTitle.Font.Size = 12
+    .Axes(xlValue).MaximumScale = 1
+    
+    With .Axes(xlCategory, xlPrimary)
+        .HasTitle = True
+        .AxisTitle.Characters.Text = "Lag Number"
+        .AxisTitle.Font.Size = 10
+    End With
+    With .Axes(xlValue, xlPrimary)
+        .HasTitle = True
+        .AxisTitle.Characters.Text = "Correlation Coefficient"
+        .AxisTitle.Font.Size = 10
+        .TickLabels.AutoScaleFont = False
+        .TickLabels.Font.Size = 10
+        .TickLabels.NumberFormat = "0.0"
+    End With
+    
+    .Axes(xlCategory).TickLabels.Font.Size = 9
+    
+    With .PlotArea
+        .Left = 25
+        .Width = 450
+        .Top = 20
+        .Height = 220
+    End With
+    
+    .Axes(xlValue).AxisTitle.Left = 4
+    
+    .HasLegend = False
+    
+End With
+    
+End Sub  'ACF_Chart
+
+Sub FormatACFchart()
+Dim iChtPts As Integer
+Dim iTicLabelSpacing As Integer
+
+   '    Application.ScreenUpdating = False
+        
+   With ActiveChart
+      .ChartGroups(1).Overlap = 0
+      .ChartGroups(1).GapWidth = 80
+      .SeriesCollection(1).Format.Fill.ForeColor.RGB = RGB(70, 116, 198)
+   
+      With .ChartArea
+         .Interior.ColorIndex = 2
+         .AutoScaleFont = False
+         .Border.LineStyle = 0
+         .Font.Name = "Arial"
+      End With
+
+      With .PlotArea
+         .Border.Weight = xlThin
+         .Border.LineStyle = xlAutomatic
+         .Interior.ColorIndex = 52
+         On Error Resume Next
+         .Format.Fill.ForeColor.RGB = 15395562
+         On Error GoTo 0
+      End With
+
+      If .HasAxis(xlCategory) = True Then
+         With .Axes(xlCategory)
+            .HasMajorGridlines = True
+            .MajorGridlines.Border.ColorIndex = 8
+            On Error Resume Next
+            .MajorGridlines.Format.Line.ForeColor.RGB = 14277081
+            On Error GoTo 0
+            .MajorTickMark = xlNone
+            .TickLabels.Orientation = xlHorizontal
+            .AxisBetweenCategories = True
+         End With
+         
+         On Error Resume Next
+         iChtPts = .SeriesCollection(1).Points.Count
+         iTicLabelSpacing = 96
+         If iChtPts < 1730 Then iTicLabelSpacing = 72
+         If iChtPts < 1153 Then iTicLabelSpacing = 48
+         If iChtPts < 577 Then iTicLabelSpacing = 24
+         If iChtPts < 290 Then iTicLabelSpacing = 12
+         If iChtPts < 92 Then iTicLabelSpacing = 7
+         If iChtPts < 50 Then iTicLabelSpacing = 2
+         If iChtPts < 25 Then iTicLabelSpacing = 1
+         .Axes(xlCategory).TickLabelSpacing = iTicLabelSpacing
+        .Axes(xlCategory).TickMarkSpacing = iTicLabelSpacing
+         On Error GoTo 0
+'         .Axes(xlCategory).TickMarkSpacing = .Axes(xlCategory).TickLabelSpacing
+      End If
+
+      With .Axes(xlValue)
+         .HasMajorGridlines = True
+         .HasMinorGridlines = False
+         .MajorTickMark = xlNone
+         .MinorTickMark = xlNone
+         .TickLabelPosition = xlNextToAxis
+         .MajorGridlines.Border.ColorIndex = 8
+         On Error Resume Next
+         .MajorGridlines.Format.Line.ForeColor.RGB = 14277081
+         On Error GoTo 0
+      End With
+        
+      .HasLegend = False
+
+   End With
+End Sub  'FormatACFchart
+
+Sub CorrCoeffs()
+Dim WS As Worksheet
+
+Dim lngFirstRow As Long
+Dim lngLastRow As Long
+Dim intResidsColumn As Integer
+Dim strFirstCel As String
+Dim strLastCel As String
+Dim lngNonNumericCells As Long
+Dim iColOffset As Integer
+
+Dim cel As Range
+
+    strMV_DaytypeOrOccupancy = Evaluate(ActiveWorkbook.Names("mvDaytypeOrOccupancy").Value)
+    
+'    UserFormResidualsHeader.Show
+    If strMV_DaytypeOrOccupancy = "Occ" Then
+        Set rngResidsHeader = Range("M39")
+    Else
+        Set rngResidsHeader = Range("G39")
+    End If
+
+'    UserFormLagsToShow.Show
+    If strMV_DaytypeOrOccupancy = "Occ" Then
+        intLagsToPlot = 696
+    Else
+        intLagsToPlot = 60
+    End If
+        
+'    For Each cel In Range(Range("A2"), Range("A1").End(xlDown))
+'        lngNonNumericCells = 0
+'        If Not IsNumeric(cel.Value) Then
+'            cel.Value = 0
+'            cel.Interior.ColorIndex = 45
+'            lngNonNumericCells = lngNonNumericCells + 1
+'        End If
+'    Next cel
+'        If lngNonNumericCells >= 1 Then MsgBox "Some cells did not contain numbers.  These cells were changed to 0 and the cells were colored.", vbOKOnly, "Bad Data in Original Range of Residuals"
+   
+    Range(rngResidsHeader.Offset(1, 0), rngResidsHeader.Offset.End(xlDown)).NumberFormat = "0.00"
+    
+    strFirstCel = rngResidsHeader.Offset(1, 0).Address
+    strLastCel = rngResidsHeader.End(xlDown).Address
+    lngFirstRow = rngResidsHeader.Row
+    lngLastRow = rngResidsHeader.End(xlDown).Row
+    intResidsColumn = rngResidsHeader.Column
+    
+    Set WS = ActiveSheet
+    
+    WS.Names.Add Name:="RngResids", RefersTo:="=" & strFirstCel & ":" & strLastCel
+'    WS.Names.Add Name:="LagNum", RefersToR1C1:="=RC" & intResidsColumn + 1
+    WS.Names.Add Name:="LagNum", RefersToR1C1:="=RC[-1]"
+    WS.Names.Add Name:="RhoValsBase", RefersToR1C1:="=INDEX(RngResids,1,1):INDEX(RngResids,count(RngResids)-LagNum,1)"
+    WS.Names.Add Name:="RhoValsLag", RefersToR1C1:="=INDEX(RngResids,LagNum+1,1):INDEX(RngResids,count(RngResids),1)"
+    
+    If strMV_DaytypeOrOccupancy = "Occ" Then
+        iColOffset = 5
+    Else
+        iColOffset = 11
+    End If
+    With Range(rngResidsHeader.Offset(1, iColOffset), rngResidsHeader.End(xlDown).Offset(0, iColOffset + 2))
+        .Clear
+    End With
+    rngResidsHeader.Offset(0, iColOffset).Value = "Lag"
+    rngResidsHeader.Offset(0, iColOffset + 1).Value = "Corr. Coeff."
+    With Range(rngResidsHeader.Offset(1, iColOffset), rngResidsHeader.Offset(intLagsToPlot + 1, iColOffset))
+        .Formula = "=row()-" & rngResidsHeader.Row + 1
+        .Value = .Value
+    End With
+    With Range(rngResidsHeader.Offset(1, iColOffset + 1), rngResidsHeader.Offset(intLagsToPlot + 1, iColOffset + 1))
+        .Formula = "=CORREL(RhoValsBase,RhoValsLag)"
+        .Value = .Value
+        .NumberFormat = "0.00"
+    End With
+    rngResidsHeader.Offset(0, iColOffset + 2) = "Durbin-Watson"
+    With rngResidsHeader.Offset(1, iColOffset + 2)
+        .Formula = "=SUMXMY2(RhoValsBase,RhoValsLag)/SUMSQ(RngResids)"
+        .Value = .Value
+        .NumberFormat = "0.00"
+    End With
+    
+    Call ACF_Chart
+    
+    Range("D3").Select
+    Set rngResidsHeader = Nothing
+
+End Sub
+
+Sub FitChart()
+
+    Call SelectionNotPivotTable
+    strMV_DaytypeOrOccupancy = Evaluate(ActiveWorkbook.Names("mvDaytypeOrOccupancy").Value)
+    
+    On Error Resume Next
+    ActiveSheet.ChartObjects("FitChart").Delete
+    On Error GoTo 0
+    
+    Set chtObj = ActiveSheet.ChartObjects.Add(Left:=Columns(5).Left, Top:=Rows(16).Top, Height:=310, Width:=30)
+    chtObj.Select
+
+    With ActiveChart
+        .Parent.Name = "FitChart"
+        .ChartType = xlXYScatter
+        .SeriesCollection.NewSeries
+        On Error Resume Next
+        .ChartArea.AutoScaleFont = False
+        On Error GoTo 0
+        With .SeriesCollection(1)
+            .Name = "=" & ActiveSheet.Name & "!pt1FieldName02"
+            .Values = "=" & ActiveSheet.Name & "!pt1Field02"
+            If strMV_DaytypeOrOccupancy = "Occ" Then
+              .XValues = "=" & ActiveSheet.Name & "!pt1Field09"
+            Else
+              .XValues = "=" & ActiveSheet.Name & "!pt1Field03"
+            End If
+            .MarkerSize = 3
+        End With
+        
+        Call FormatScatterChartStandard
+        
+        .HasLegend = False
+        
+        With .ChartTitle
+'            .Font.Name = "Arial"
+            .Font.Size = 12
+            .Text = "Model Fit Chart"
+        End With
+        
+         With .Axes(xlCategory)
+            .HasTitle = True
+            .AxisTitle.Text = "Modeled"
+'            .AxisTitle.Font.Size = 10
+            .HasMajorGridlines = True
+            .MajorGridlines.Border.ColorIndex = 8
+            On Error Resume Next
+            .MajorGridlines.Format.Line.ForeColor.RGB = RGB(220, 220, 220)
+            On Error GoTo 0
+            .MajorTickMark = xlNone
+            .TickLabels.Orientation = xlHorizontal
+         End With
+        
+        With .SeriesCollection(1)
+            .MarkerBackgroundColor = RGB(192, 0, 0)   'dark red
+            .MarkerForegroundColor = RGB(192, 0, 0)   'dark red
+        End With
+        
+        .Axes(xlValue).TickLabels.NumberFormat = "0"
+        
+        With .Axes(xlValue, xlPrimary)
+            .HasTitle = True
+            .AxisTitle.Text = "Actual"
+'            .AxisTitle.Font.Size = 10
+        End With
+        
+        .Parent.Width = 300
+        .Parent.Height = 315
+        
+        .SeriesCollection(1).Trendlines.Add
+        .SeriesCollection(1).Trendlines(1).DisplayEquation = True
+        .SeriesCollection(1).Trendlines(1).DisplayRSquared = True
+        With .SeriesCollection(1).Trendlines(1).Format.Line
+            .Visible = msoTrue
+            .ForeColor.RGB = RGB(94, 134, 208)
+            .Weight = 2.5
+            .DashStyle = msoLineSolid
+        End With
+    End With
+    
+    With ActiveChart.PlotArea
+        .InsideWidth = .InsideHeight
+        .InsideHeight = .InsideWidth
+    End With
+
+    Call AdjustFitChartScales
+    
+'    With ActiveChart
+'        .Legend.Left = .PlotArea.Left + .PlotArea.Width
+'    End With
+End Sub
+
+Sub AdjustFitChartScales()
+Dim dblValMin As Double
+Dim dblValMax As Double
+
+    With ActiveChart
+        dblValMin = Application.WorksheetFunction.Min(.SeriesCollection(1).Values)
+        dblValMax = Application.WorksheetFunction.Max(.SeriesCollection(1).Values)
+    
+        With .Axes(xlValue)
+            .MajorUnitIsAuto = True
+            Do While dblValMin > .MinimumScale + .MajorUnit
+                .MinimumScale = .MinimumScale + .MajorUnit
+            Loop
+        End With
+        With .Axes(xlValue)
+            Do While dblValMax < .MaximumScale - .MajorUnit
+                .MaximumScale = .MaximumScale - .MajorUnit
+            Loop
+        End With
+        With .Axes(xlValue)
+            Do While dblValMin > .MinimumScale + .MajorUnit
+                .MinimumScale = .MinimumScale + .MajorUnit
+            Loop
+        End With
+        .Axes(xlCategory).MinimumScale = .Axes(xlValue).MinimumScale
+        .Axes(xlCategory).MaximumScale = .Axes(xlValue).MaximumScale
+        .Axes(xlCategory).MajorUnit = .Axes(xlValue).MajorUnit
+        
+        .SeriesCollection(1).Trendlines(1).DataLabel.Left = .PlotArea.InsideLeft
+        .SeriesCollection(1).Trendlines(1).DataLabel.Top = .PlotArea.InsideTop
+        'For unknown reasons one of these location statements needs to be repeated.
+        .SeriesCollection(1).Trendlines(1).DataLabel.Left = .PlotArea.InsideLeft
+    End With
+End Sub

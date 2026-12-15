@@ -21,10 +21,10 @@ Sub SetupFirstPT()
    On Error GoTo ErrorHandler
    Const csProc As String = "SetupFirstPT"
    Dim WS As Worksheet
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    Dim pvtFld As PivotField
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
    If NameExists("rngOrigHeaders") Then
@@ -41,7 +41,6 @@ Sub SetupFirstPT()
             WS.Range("C6").End(xlToRight))).CreatePivotTable TableDestination:=Worksheets("pt1").Range("B26"), _
             TableName:="ptECAM1" ', DefaultVersion:=xlPivotTableVersion11
       Else
-
          ActiveWorkbook.PivotCaches.Create(SourceType:=xlDatabase, SourceData:=WS.Range(WS.Range("C6").End(xlDown), _
             WS.Range("C6").End(xlToRight)).Address(ReferenceStyle:=xlR1C1, external:=True)).CreatePivotTable TableDestination:=Worksheets("pt1").Range("B26"), _
             TableName:="ptECAM1"
@@ -55,6 +54,8 @@ Sub SetupFirstPT()
             .NumberFormat = "mmm yyyy"
             .Orientation = xlHidden
          End With
+         .RowAxisLayout xlTabularRow
+         .ShowValuesRow = True
       End With
       'On Error GoTo 0    'gh commented 6-24-16 and added line below
       On Error GoTo ErrorHandler
@@ -68,7 +69,7 @@ Sub SetupFirstPT()
 ProcExit:
    On Error Resume Next
    Set WS = Nothing
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
 
    Exit Sub
 
@@ -169,7 +170,7 @@ Sub AddPageFields()
    Call ptPageFieldsGeneral(ActiveSheet.PivotTables("ptECAM1"))
 End Sub
 
-Sub ptPageFieldsGeneral(pt As PivotTable)
+Sub ptPageFieldsGeneral(Pt As PivotTable)
    Dim WS As Worksheet
    Dim pf As PivotField
    Dim iCount As Integer
@@ -180,7 +181,7 @@ Sub ptPageFieldsGeneral(pt As PivotTable)
 
    iCount = 0
 
-   With pt
+   With Pt
       For Each pf In .PivotFields
          If Right(pf.Name, 6) = "Status" Then
             If iCount < 10 Then
@@ -264,12 +265,12 @@ Sub ptRowFormats()
 '   *** This Sub is Not Used ***
 '   *** This Sub is Not Used ***
    Dim iRow As Integer
-   Dim pt As PivotTable
+   Dim Pt As PivotTable
     
-   Set pt = ActiveSheet.PivotTables(1)
-   pt.RowRange.Interior.ColorIndex = 0
+   Set Pt = ActiveSheet.PivotTables(1)
+   Pt.RowRange.Interior.ColorIndex = 0
    For iRow = 3 To 200
-      pt.DataBodyRange.Rows(iRow).Interior.ColorIndex = iRow - 3
+      Pt.DataBodyRange.Rows(iRow).Interior.ColorIndex = iRow - 3
    Next iRow
 
 End Sub
@@ -279,20 +280,20 @@ Sub PTformats()
 '   *** This Sub is Not Used ***
 '   *** This Sub is Not Used ***
 Dim iRow As Integer
-    Dim pt As PivotTable
+    Dim Pt As PivotTable
 
-    Set pt = ActiveSheet.PivotTables(1)
+    Set Pt = ActiveSheet.PivotTables(1)
 
-    With pt.DataBodyRange
+    With Pt.DataBodyRange
         .Interior.ColorIndex = 35
         .Font.Size = 11
     End With
-   pt.RowRange.Interior.ColorIndex = 12
-    With pt.DataLabelRange
+   Pt.RowRange.Interior.ColorIndex = 12
+    With Pt.DataLabelRange
         .Interior.ColorIndex = 51
         .Font.Size = 11
     End With
-    With pt.TableRange1.Rows(2)
+    With Pt.TableRange1.Rows(2)
         .Interior.ColorIndex = 25
         .Font.ColorIndex = 2
         .Font.Size = 11
@@ -301,10 +302,10 @@ Dim iRow As Integer
 'For iRow = 1 To 200
 'pt.TableRange1.Rows(iRow).Interior.ColorIndex = iRow - 2
 'Next iRow
-    pt.ColumnRange.Rows(2).HorizontalAlignment = xlRight
-    pt.TableRange1.Rows(1).Borders.LineStyle = xlLineStyleNone
+    Pt.ColumnRange.Rows(2).HorizontalAlignment = xlRight
+    Pt.TableRange1.Rows(1).Borders.LineStyle = xlLineStyleNone
 
-    Set pt = Nothing
+    Set Pt = Nothing
 End Sub
 
 Sub TestPT_RangeNames()
@@ -315,7 +316,7 @@ Sub PT_RangeNames(Optional bStatic As Boolean = False)
    'gh 10/2/15 added error handling and suspend
    On Error GoTo ErrorHandler
    Const csProc As String = "PT_RangeNames"
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    Dim WS As Worksheet
    Dim pvtTable As PivotTable
    Dim strName As String
@@ -453,11 +454,11 @@ ErrorHandler:
 
 End Sub   'PT_RangeNames
 
-Sub SetPivotItemsPositions(pt As PivotTable)
+Sub SetPivotItemsPositions(Pt As PivotTable)
    Dim iOrientation As Integer
    Dim iPTitem As Integer
    On Error Resume Next
-   With pt
+   With Pt
       With .PivotFields("Weekday")
          iOrientation = .Orientation
          If .Orientation = xlHidden Then .Orientation = xlPageField

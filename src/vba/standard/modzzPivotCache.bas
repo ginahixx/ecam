@@ -23,9 +23,9 @@ On Error GoTo ErrorHandler
     Const csProc As String = "AddNewData"
     
     Dim rngHeaders As Range
-    Dim blocalsuspend As Boolean
+    Dim bLocalSuspend As Boolean
 
-    blocalsuspend = Not gbSuspended
+    bLocalSuspend = Not gbSuspended
     If Not gbSuspended Then Call SuspendStart
 
     If Not IsEcamWkb Then
@@ -43,7 +43,7 @@ ProcExit:
     On Error Resume Next
     Set rngHeaders = Nothing
 
-    If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+    If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
     Exit Sub
 
 ErrorHandler:
@@ -54,7 +54,7 @@ ErrorHandler:
 End Sub 'AddNewData
 
 Sub IncorporateNewData()
-   If Not gbSuspended Then Call SuspendStart
+'   If Not gbSuspended Then Call SuspendStart
 
 '   If SheetExists("pt1") = False Then
 '      Call SetupFirstPT
@@ -71,35 +71,35 @@ Sub IncorporateNewData()
 '   Call CheckPivotCache
 '   If gcbDebug = True Then Debug.Print "IncorporateNewData", "After CheckPivotCache"
    
-   Call SuspendEnd
+'   Call SuspendEnd
 End Sub
 
 Sub ChgPivotCache()
     Dim WS As Worksheet
-    Dim pt As PivotTable
+    Dim Pt As PivotTable
     On Error Resume Next
     For Each WS In ActiveWorkbook.Worksheets
-        For Each pt In WS.PivotTables
-            pt.CacheIndex = Worksheets("pt1").PivotTables(1).CacheIndex
-        Next pt
+        For Each Pt In WS.PivotTables
+            Pt.CacheIndex = Worksheets("pt1").PivotTables(1).CacheIndex
+        Next Pt
     Next WS
 '    Application.CalculateFull
 End Sub
 
 Sub CheckPivotCache()
     Dim WS As Worksheet
-    Dim pt As PivotTable
+    Dim Pt As PivotTable
         On Error Resume Next
     For Each WS In ActiveWorkbook.Worksheets
 '        WS.Activate
         If WS.Name <> "Data" Then
-            For Each pt In WS.PivotTables
-                If pt.CacheIndex <> Worksheets("pt1").PivotTables(1).CacheIndex Then
-                    If pt.PivotCache.SourceData = Worksheets("pt1").PivotTables(1).PivotCache.SourceData Then
+            For Each Pt In WS.PivotTables
+                If Pt.CacheIndex <> Worksheets("pt1").PivotTables(1).CacheIndex Then
+                    If Pt.PivotCache.SourceData = Worksheets("pt1").PivotTables(1).PivotCache.SourceData Then
                         WS.PivotTables(1).CacheIndex = Worksheets("pt1").PivotTables(1).CacheIndex
                     End If
                 End If
-            Next pt
+            Next Pt
         End If
     Next WS
     Application.CalculateFull
@@ -145,7 +145,7 @@ Sub RefreshPrePostLabel()
       'Add in Daytypes
       If SheetExists("Daytypes") Then
          With Worksheets("Data")
-            .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).FormulaR1C1 = "=INDEX(Daytypes!R1C2:R8C2,MATCH(RC[-1],Daytypes!R1C1:R8C1,0))"
+            .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).FormulaR1C1 = "=INDEX(Daytypes!R2C2:R9C2,MATCH(RC[-1],Daytypes!R2C1:R9C1,0))"
             .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).Formula = .Range(.Range("C7").Offset(0, 10), .Range("C6").End(xlDown).Offset(0, 10)).Value
          End With
       End If

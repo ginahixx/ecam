@@ -4,12 +4,12 @@ Function NameExists(myName) As Boolean  'Workbook-level names
     Dim Nm As Name
     NameExists = False
     For Each Nm In ActiveWorkbook.Names
-        If UCase(Nm.Name) = UCase(myName) Then
+'Debug.Print Nm
+    If UCase(Nm.Name) = UCase(myName) Then
             NameExists = True
             Exit Function
         End If
     Next Nm
-    
     Set Nm = Nothing
 End Function
 
@@ -75,6 +75,16 @@ Function SheetExists(sName) As Boolean
     On Error Resume Next
     Set x = ActiveWorkbook.Sheets(sName)
     If err = 0 Then SheetExists = True Else SheetExists = False
+
+    Set x = Nothing
+End Function
+
+Function SheetExistsWB(strWSname As String, strWBname As String) As Boolean
+'Returns TRUE if sheet exists in the active workbook
+    Dim x As Object
+    On Error Resume Next
+    Set x = Workbooks(strWBname).Sheets(sName)
+    If err = 0 Then SheetExistsWB = True Else SheetExistsWB = False
 
     Set x = Nothing
 End Function
@@ -149,9 +159,9 @@ Sub DeleteGroupOfSheets()
    Dim iSheet As Integer
    Dim Sht As Variant
    Dim WS As Worksheet
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
    
    iSheets = ActiveWindow.SelectedSheets.Count
@@ -169,7 +179,7 @@ Sub DeleteGroupOfSheets()
    Set Sht = Nothing
    Set WS = Nothing
    
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
 End Sub
 
 Sub CleanAndDeleteSheets(SheetNamesArray As Variant)
@@ -177,7 +187,7 @@ Sub CleanAndDeleteSheets(SheetNamesArray As Variant)
    Dim iSheets As Integer
    Dim iSheet As Integer
    Dim Nm As Name
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    
    '   bLocalSuspend = Not gbSuspended
    '   If Not gbSuspended Then Call SuspendStart
@@ -201,16 +211,24 @@ End Sub
 Sub DeleteWorksheetNames()
    Const csProc As String = "DeleteWorksheetNames"
    Dim Nm As Name
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    
-   blocalsuspend = Not gbSuspended
+   
+   If gcbDebug Then Debug.Print bLocalSuspend, gbSuspended, Application.Calculation, "DeleteWorksheetNames1"
+   
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
+   
+   If gcbDebug Then Debug.Print bLocalSuspend, gbSuspended, Application.Calculation, "DeleteWorksheetNames2"
+   
      
    For Each Nm In ActiveSheet.Names
       Nm.Delete
    Next Nm
    
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
+   
+   
 End Sub
 
 Public Function IsoWeekNumber(InDate As Date) As Integer

@@ -25,9 +25,9 @@ On Error GoTo ErrorHandler
     Dim WB1 As Workbook
     Dim WS1 As Worksheet
     Dim WB2 As Workbook
-    Dim blocalsuspend As Boolean
+    Dim bLocalSuspend As Boolean
 
-    blocalsuspend = Not gbSuspended
+    bLocalSuspend = Not gbSuspended
     If Not gbSuspended Then Call SuspendStart
     
     If Not (SheetExists("Data") And SheetExists("Project Data")) Then
@@ -88,7 +88,7 @@ On Error GoTo ErrorHandler
         End If
     End With
     ActiveSheet.ChartObjects(1).Duplicate.Select
-    ActiveChart.location where:=xlLocationAsNewSheet, Name:="Ongoing Energy Use Chart"
+    ActiveChart.Location where:=xlLocationAsNewSheet, Name:="Ongoing Energy Use Chart"
     Worksheets("Data").Activate 'this was needed for the chart Sheet to actually have the name change, and avoid an error when setting Sheets("Ongoing Energy Use Chart").Tab.Color = 6299648
     Sheets("Ongoing Energy Use Chart").Activate
     strFuel = Evaluate(ActiveWorkbook.Names("strFuel").Value)
@@ -110,7 +110,7 @@ ProcExit:
     Set WB1 = Nothing
     Set WB2 = Nothing
 
-    If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+    If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
     Exit Sub
 
 ErrorHandler:
@@ -133,7 +133,7 @@ On Error GoTo ErrorHandler
     Dim strSheetName As String
     Dim seriesName As String
     Dim seriesValues As String
-    Dim seriesXValues As String
+    Dim seriesXvalues As String
     Dim iptName As Integer
     Dim iRow As Integer
     
@@ -160,10 +160,10 @@ On Error GoTo ErrorHandler
    With ActiveSheet.ChartObjects(1).Chart
         .SeriesCollection.NewSeries
         seriesValues = "'" & strSheetName & "'!pt" & iptName & "Field05"
-        seriesXValues = "'" & strSheetName & "'!pt" & iptName & "Field0Category"
+        seriesXvalues = "'" & strSheetName & "'!pt" & iptName & "Field0Category"
         With .SeriesCollection(5)
             .Values = "=" & seriesValues
-            .XValues = "=" & seriesXValues
+            .XValues = "=" & seriesXvalues
             .Name = "=""CUSUM"""
         End With
         

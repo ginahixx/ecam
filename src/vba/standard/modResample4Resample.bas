@@ -83,7 +83,7 @@ On Error GoTo ErrorHandler
     
     Set rngDateTimeHdrsAll = Nothing
     For iDateTimeHdr = 1 To iDateTimeHdrs
-        Set cel2 = rngDataHeaders.Find(cel.Offset(iDateTimeHdr - 1, 0).Value, LookIn:=xlValues, LookAt:=xlWhole)
+        Set cel2 = rngDataHeaders.Find(cel.Offset(iDateTimeHdr - 1, 0).Value, LookIn:=xlValues, lookat:=xlWhole)
 '        cel2.Value = "DateTime" & iDateTimeHdr
         Set rngDateTimeHdrs(iDateTimeHdr) = cel2
 '        If rngDateTimeHdrsAll Is Nothing Then Set rngDateTimeHdrsAll = cel
@@ -138,14 +138,19 @@ Sub Resample(Optional bAutomated As Boolean = False)
    Dim sRefersTo As String
    Dim sDataSrcSht As String
    Dim sFormula As String
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    Dim bAlerts As Boolean
-   blocalsuspend = Not gbSuspended
-     
+   bLocalSuspend = Not gbSuspended
+   Dim dblIntervalResample As Double
+   
+   Dim iColumns As Integer
+
    If Not gbSuspended Then Call SuspendStart
-     
+   
    Application.StatusBar = "Resampling data"
     
+    dblIntervalResample = Evaluate(ActiveWorkbook.Names("IntervalResample").Value)
+
    If SheetExists("Resample") Then
       Application.DisplayAlerts = False
       Worksheets("Resample").Delete
@@ -158,19 +163,19 @@ Sub Resample(Optional bAutomated As Boolean = False)
       .Range("A5").Value = "DateTime"
       sFormula = "=IF(MROUND(" & dblTimeStampMin & ",IntervalResample)<" & dblTimeStampMin & ",MROUND(" & dblTimeStampMin
       sFormula = sFormula & ",IntervalResample)+IntervalResample,MROUND(" & dblTimeStampMin & ",IntervalResample))"
-      .Range("A6").Value = sFormula
-      'The below line keeps the dates from being copied in the daily case. What is its purpose?
+      .Range("A6").FormulaR1C1 = sFormula
+      
       If dblIntervalResample < 0.99 Then
          sFormula = "=MROUND(R[-1]C+IntervalResample,IntervalResample)-IF(MROUND(R[-1]C+IntervalResample,IntervalResample)"
          sFormula = sFormula & " -INT(MROUND(R[-1]C+IntervalResample,IntervalResample))<>0,0,1/24/60/60)"
          .Range(.Range("A7"), .Range("A6").Offset(lngRowsResample, 0)).FormulaR1C1 = sFormula
-      
       Else
          .Range(.Range("A7"), .Range("A6").Offset(lngRowsResample, 0)).FormulaR1C1 = "=MROUND(R[-1]C+IntervalResample,IntervalResample)"
       End If
+      
       .Range(.Range("A6"), .Range("A6").Offset(lngRowsResample, 0)).FormulaR1C1 = .Range(.Range("A6"), .Range("A6").Offset(lngRowsResample, 0)).Value
       .Range(.Range("A6"), .Range("A6").Offset(lngRowsResample, 0)).NumberFormat = "[$-409]m/d/yy h:mm AM/PM;@"
-      If .Range("A6").Offset(lngRowsResample, 0) > dblTimeStampMax Then .Range("A6").Offset(lngRowsResample, 0).EntireRow.Delete
+      If .Range("A6").Offset(lngRowsResample, 0) > (dblTimeStampMax + dblDataInterval + 0.00004) Then .Range("A6").Offset(lngRowsResample, 0).EntireRow.Delete
    End With
      
    'Handle case where there is only 1 row
@@ -194,17 +199,19 @@ Sub Resample(Optional bAutomated As Boolean = False)
          ActiveSheet.Names.Add "xRngInterp", RefersTo:=rngXinterp
          'add in the lot of ranges. Maybe make a separate procedure
          rngXindep.Select
-         sRefersTo = "=" & rngXindep.Parent.Name & "!$A1"
-         ActiveSheet.Names.Add "xVal", RefersTo:=sRefersTo
-            
+'         sRefersTo = "=" & rngXindep.Parent.Name & "!$A1"
+'         ActiveSheet.Names.Add "xVal", RefersTo:=sRefersTo
+         ActiveSheet.Names.Add "xVal", RefersToR1C1:="=RC1"
+         
          '**Do we need a special case for daily as well?
+            
          sRefersTo = "=xVal-IntervalResample"
-'         sRefersTo = "=OFFSET(xVal,-1,0)"
          ActiveSheet.Names.Add "xValPrior", RefersTo:=sRefersTo
          sDataSrcSht = rngXinterp.Parent.Name
          sRefersTo = "=IFERROR(MATCH(xValPrior+0.000005,xRngInterp,1),1)"
          ActiveSheet.Names.Add "iMatchXprior", RefersTo:=sRefersTo
-         sRefersTo = "=MATCH(xVal-0.000005,xRngInterp,1)+1"
+'         sRefersTo = "=MATCH(xVal-0.000005,xRngInterp,1)+1"
+         sRefersTo = "=MIN(COUNT(xRngInterp),MATCH(xVal-0.000005,xRngInterp,1)+1)"
          ActiveSheet.Names.Add "iMatchXnext", RefersTo:=sRefersTo
          sRefersTo = "=INDEX('" & sDataSrcSht & "'!xRngInterp, '" & sDataSrcSht & "'!iMatchXprior+1,1)"
          sRefersTo = "=INDEX(xRngInterp, iMatchXprior+1,1)"
@@ -215,17 +222,18 @@ Sub Resample(Optional bAutomated As Boolean = False)
          ActiveSheet.Names.Add "celXmid3", RefersTo:=sRefersTo
          sRefersTo = "=INDEX(xRngInterp, iMatchXnext-2,1)"
          ActiveSheet.Names.Add "celXmid3a", RefersTo:=sRefersTo
-         sRefersTo = "=INDEX(xRngInterp, iMatchXnext,1)"
+'         sRefersTo = "=INDEX(xRngInterp, iMatchXnext,1)"
+         sRefersTo = "=IFERROR(INDEX(xRngInterp, iMatchXnext,1),xVal)"
          ActiveSheet.Names.Add "celXnext", RefersTo:=sRefersTo
          sRefersTo = "=INDEX(xRngInterp, iMatchXprior,1)"
          ActiveSheet.Names.Add "celXprior", RefersTo:=sRefersTo
-         sRefersTo = "=celXmid2:celXmid3"          ''''''''''''''''''''''''''''
-         ActiveSheet.Names.Add "rngXmidInterval", RefersTo:=sRefersTo           ''''''''''''''''''''''''
+         sRefersTo = "=celXmid2:celXmid3"
+         ActiveSheet.Names.Add "rngXmidInterval", RefersTo:=sRefersTo
          sRefersTo = "=rngXmidInterval-OFFSET(rngXmidInterval,-1,0)"
-         ActiveSheet.Names.Add "rngXmidDelta", RefersTo:=sRefersTo           ''''''''''''''''''''''''
+         ActiveSheet.Names.Add "rngXmidDelta", RefersTo:=sRefersTo
                                        
          With Worksheets("wsPtsList")
-            Set rngTimestampName = .Range(.Range("D6"), .Range("D1000").End(xlUp)).Find(rngXinterp.Cells(1, 1).Offset(-1, 0).Value, LookIn:=xlValues, LookAt:=xlWhole)
+            Set rngTimestampName = .Range(.Range("D6"), .Range("D1000").End(xlUp)).Find(rngXinterp.Cells(1, 1).Offset(-1, 0).Value, LookIn:=xlValues, lookat:=xlWhole)
             dblMaxFillInterval = dblIntervalToFill
             If rngTimestampName.Offset(0, 1).Value = "COV" Then dblMaxFillInterval = dblIntervalToFillCOV
             sRefersTo = dblMaxFillInterval
@@ -246,13 +254,19 @@ Sub Resample(Optional bAutomated As Boolean = False)
             ActiveSheet.Names.Add "celYmid2", RefersTo:=sRefersTo
             sRefersTo = "=INDEX(rngInterp,iMatchXnext-1," & iData + 1 & ")"
             ActiveSheet.Names.Add "celYmid3", RefersTo:=sRefersTo
-            '            ActiveSheet.Names.Add "rngYmidAvg", RefersTo:="=celYmid2"
-            ActiveSheet.Names.Add "rngYmid", RefersTo:="=celYmid2:celYmid3"             '''''''''**********************
+            ActiveSheet.Names.Add "rngYmid", RefersTo:="=celYmid2:celYmid3"
                    
             With Worksheets("wsPtsList")
-               Set rngPointsListFieldName = .Range(.Range("G6"), .Range("G1000").End(xlUp)).Find(rngYinterp.Cells(1, 1).Offset(-1, 0).Value, LookIn:=xlValues, LookAt:=xlWhole)
+               Set rngPointsListFieldName = .Range(.Range("G6"), .Range("G1000").End(xlUp)).Find(rngYinterp.Cells(1, 1).Offset(-1, 0).Value, LookIn:=xlValues, lookat:=xlWhole)
                'if gcbDebug=true then Debug.Print "in resample points list:" & rngPointsListFieldName.Address & " from " & rngYinterp.Cells(1, 1).Offset(-1, 0).Value
                gsInterpType = rngPointsListFieldName.Offset(0, 2).Value
+               
+               If gsInterpType = gcResampleSum Or gsInterpType = gcResampleTimeWt Then
+                  If Abs(dblDataInterval / dblIntervalResample - 1) < 0.01 Then
+                     gsInterpType = gcResampleInterp
+                  End If
+               End If
+               
                strDataType = rngPointsListFieldName.Offset(0, 1).Value
                'gsResampleType = rngPointsListFieldName.Offset(0, 3).Value
             End With
@@ -261,22 +275,45 @@ Sub Resample(Optional bAutomated As Boolean = False)
       End If
    Next iDateTimeHdr
      
-   'These find's are no longer working. Not sure what's going on.
-   'Debug.Print rngXindep.CurrentRegion.Address
-   Set rngToClear = rngXindep.CurrentRegion.Find("#N/A", LookIn:=xlValues, LookAt:=xlPart)
-   If Not rngToClear Is Nothing Or IsError(rngToClear) Then
-      rngToClear.SpecialCells(xlCellTypeConstants, 16).ClearContents
-   End If
-   Set rngToClear = rngXindep.CurrentRegion.Find("#REF!")
-   If Not rngToClear Is Nothing Or IsError(rngToClear) Then
-      rngToClear.SpecialCells(xlCellTypeConstants, 16).ClearContents
-   End If
-   Set rngToClear = rngXindep.CurrentRegion.Find("#VALUE!")
-   'If Not rngToClear Is Nothing And Not (IsError(rngToClear)) Then
-   If Not rngToClear Is Nothing Or IsError(rngToClear) Then
-      rngToClear.SpecialCells(xlCellTypeConstants, 16).ClearContents
-   End If
-   
+'   'These find's are no longer working. Not sure what's going on.
+'   'Debug.Print rngXindep.CurrentRegion.Address
+'   Set rngToClear = rngXindep.CurrentRegion.Find("#N/A", LookIn:=xlValues, Lookat:=xlPart)
+'   If Not rngToClear Is Nothing Or IsError(rngToClear) Then
+''      rngToClear.SpecialCells(xlCellTypeConstants, 16).ClearContents
+'      rngToClear.SpecialCells(xlCellTypeVisible, 16).ClearContents
+'   End If
+'   Set rngToClear = rngXindep.CurrentRegion.Find("#REF!")
+'   If Not rngToClear Is Nothing Or IsError(rngToClear) Then
+'      rngToClear.SpecialCells(xlCellTypeConstants, 16).ClearContents
+'   End If
+'   Set rngToClear = rngXindep.CurrentRegion.Find("#VALUE!")
+'   'If Not rngToClear Is Nothing And Not (IsError(rngToClear)) Then
+'   If Not rngToClear Is Nothing Or IsError(rngToClear) Then
+'      rngToClear.SpecialCells(xlCellTypeConstants, 16).ClearContents
+'   End If
+'
+
+    If dblIntervalResample = 1 Then
+        Range(rngXindep.End(xlDown).End(xlToRight).Offset(0, 1), rngXindep.End(xlToRight).Offset(0, 1)).FormulaR1C1 = "=RC1-1"
+        Range(rngXindep.Cells(1, 1), rngXindep.Cells(1, 1).End(xlDown)).Value = Range(rngXindep.End(xlDown).End(xlToRight), rngXindep.End(xlToRight)).Value
+        Range(rngXindep.End(xlDown).End(xlToRight), rngXindep.End(xlToRight)).ClearContents
+    End If
+
+    rngXindep.Cells(1, 1).Select
+    With rngXindep.CurrentRegion
+        On Error Resume Next
+        Set rngToClear = .SpecialCells(xlCellTypeConstants, 16)
+        On Error GoTo 0
+        If Not rngToClear Is Nothing Then
+            lngRows = .Rows.Count
+            iColumns = .Columns.Count
+            .SpecialCells(xlCellTypeConstants, 16).ClearContents
+            rngXindep.Cells(1, 1).Select
+            If Application.WorksheetFunction.Sum(Range(ActiveCell.Offset(lngRows - 1, 1), ActiveCell.Offset(lngRows - 1, iColumns - 1))) = 0 Then ActiveCell.Offset(lngRows - 1, 1).EntireRow.Delete
+            If Application.WorksheetFunction.Sum(Range(ActiveCell.Offset(0, 1), ActiveCell.Offset(0, iColumns - 1))) = 0 Then ActiveCell.EntireRow.Delete
+        End If
+    End With
+
    Call ReportMissingData
      
    With Worksheets("Resample")
@@ -298,6 +335,7 @@ Sub Resample(Optional bAutomated As Boolean = False)
    End If
      
 ProcExit:
+   Application.StatusBar = ""
    On Error Resume Next
    Set rngXinterp = Nothing
    Set rngYinterp = Nothing
@@ -307,7 +345,7 @@ ProcExit:
    Set rngTimestampName = Nothing
    Set rNamedRng = Nothing
    ClearStatusBar
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
     
 ErrorHandler:
@@ -343,7 +381,7 @@ Sub FormulaInterp()
     
    dblTinyBump = 0.000005    ' 0.4 seconds  'bill set it back to 0 need to make sure still works
     
-   ActiveSheet.Names.Add "Xval", RefersToR1C1:="=Resample!RC1"
+'   ActiveSheet.Names.Add "Xval", RefersToR1C1:="=Resample!RC1"
    Set rngXindep = Evaluate(ActiveSheet.Names("xIndepRng").RefersTo)
    Set rngYinterp = Evaluate(ActiveSheet.Names("yRngInterp").RefersTo)
     
@@ -351,11 +389,11 @@ Sub FormulaInterp()
       If strDataType = "Digital" Then 'Change original data off's and on's to 1's and 2's
          Set rngTextToNum = rngYinterp.CurrentRegion.Find("Off")
          If Not rngTextToNum Is Nothing Then
-            rngYinterp.Replace What:="Off", Replacement:="1", LookAt:=xlWhole, SearchOrder:=xlByRows, MatchCase:=False, SearchFormat:=False, ReplaceFormat:=False
+            rngYinterp.Replace What:="Off", Replacement:="1", lookat:=xlWhole, SearchOrder:=xlByRows, MatchCase:=False, SearchFormat:=False, ReplaceFormat:=False
          End If
          Set rngTextToNum = rngYinterp.CurrentRegion.Find("On")
          If Not rngTextToNum Is Nothing Then
-            rngYinterp.Replace What:="On", Replacement:="2", LookAt:=xlWhole, SearchOrder:=xlByRows, MatchCase:=False, SearchFormat:=False, ReplaceFormat:=False
+            rngYinterp.Replace What:="On", Replacement:="2", lookat:=xlWhole, SearchOrder:=xlByRows, MatchCase:=False, SearchFormat:=False, ReplaceFormat:=False
          End If
       End If
    End With
@@ -377,7 +415,7 @@ Sub FormulaInterp()
    ElseIf gsInterpType = gcResampleNearest Then
       strFormula = "=INDEX(yRngInterp,MATCH(xVal+0.00002,xRngInterp))"
    ElseIf gsInterpType = gcResampleSum Then  'Weighted Sum
-      strFormula = "=IF(AND(celXprior+IntervalToFill<Xval, celXnext-IntervalToFill>xValPrior), NA(), "
+      strFormula = "=IF(AND((celXprior+IntervalToFill+0.00002)<Xval, celXnext-IntervalToFill>xValPrior), NA(), "
       strFormula = strFormula & " (MIN(celXmid1,xVal)-xValPrior)/(celXmid1-celXprior)*celYmid1  +  IF(celXmid3>celXmid1,SUM(rngYmid),0) + "
       strFormula = strFormula & " IF(xVal>celXmid1,(xVal-celXmid3)/(celXnext-celXmid3)*celYnext,0)"
       strFormula = strFormula & ")"
@@ -390,7 +428,7 @@ Sub FormulaInterp()
    Else    'gcResampleTimeWt   'average time weighted
       'To match workbook
       strFormula = "="
-      strFormula = strFormula & " IF(AND(celXprior+IntervalToFill<Xval, celXnext-IntervalToFill>xValPrior), NA(), "
+      strFormula = strFormula & " IF(AND((celXprior+IntervalToFill+0.00002)<Xval, celXnext-IntervalToFill>xValPrior), NA(), "
       strFormula = strFormula & " ((MIN(celXmid1,xVal)-xValPrior)*celYmid1"
       strFormula = strFormula & " +  IF(celXmid3>celXmid1, SUMPRODUCT(rngXmidDelta,rngYmid),0) "
       strFormula = strFormula & " +  IF(xVal>celXmid1,(xVal-celXmid3)*celYnext,0))"
@@ -445,7 +483,9 @@ Sub ReportMissingData()
    Dim WSchecks As Worksheet
    Dim bAlerts As Boolean
 
-   Set rng = Range(Range("A5").End(xlToRight), Range("A5").End(xlDown))
+'   Set rng = Range(Range("A5").End(xlToRight), Range("A5").End(xlDown))
+   Set rng = Range(Range("BZ5").End(xlToLeft), Range("A5").End(xlDown))
+'   This next line sets the rng to be the data values only, excluding timestamps and headers
    Set rng = rng.Resize(rng.Rows.Count - 1, rng.Columns.Count - 1).Offset(1, 1)
 
    '   rng.SpecialCells(xlCellTypeBlanks).Interior.ThemeColor = xlThemeColorAccent4
@@ -473,10 +513,10 @@ Sub ReportMissingData()
    Set rngReportFirstCell = Worksheets("DataChecks").Range("A5")
    
    WSresample.Activate
-   Range(Range("B5"), Range("A5").End(xlToRight)).Copy rngReportFirstCell
-   Range(Range("B5"), Range("A5").End(xlToRight)).Copy rngReportFirstCell.Offset(0, rng.Columns.Count + 1)
-   Range(Range("B5"), Range("A5").End(xlToRight)).Copy rngReportFirstCell.Offset(0, 2 * rng.Columns.Count + 2)
-   Range(Range("B5"), Range("A5").End(xlToRight)).Copy rngReportFirstCell.Offset(0, 3 * rng.Columns.Count + 3)
+   Range(Range("B5"), Range("BZ5").End(xlToLeft)).Copy rngReportFirstCell
+   Range(Range("B5"), Range("BZ5").End(xlToLeft)).Copy rngReportFirstCell.Offset(0, rng.Columns.Count + 1)
+   Range(Range("B5"), Range("BZ5").End(xlToLeft)).Copy rngReportFirstCell.Offset(0, 2 * rng.Columns.Count + 2)
+   Range(Range("B5"), Range("BZ5").End(xlToLeft)).Copy rngReportFirstCell.Offset(0, 3 * rng.Columns.Count + 3)
    
    Worksheets("DataChecks").UsedRange.EntireColumn.AutoFit
          
@@ -489,8 +529,9 @@ Sub ReportMissingData()
       dblAverage = Application.WorksheetFunction.AverageIf(rng.Columns(iColOffset + 1), "<>" & 0)
       '      dblMaxHigh = Application.WorksheetFunction.Average(rng.Columns(iColOffset + 1)) + 6 * Application.WorksheetFunction.StDev_P(rng.Columns(iColOffset + 1))
       '      dblMinLow = Application.WorksheetFunction.Average(rng.Columns(iColOffset + 1)) - 6 * Application.WorksheetFunction.StDev_P(rng.Columns(iColOffset + 1))
-      dblMaxHigh = dblAverage + 6 * Application.WorksheetFunction.StDev_P(rng.Columns(iColOffset + 1))
-      dblMinLow = dblAverage - 6 * Application.WorksheetFunction.StDev_P(rng.Columns(iColOffset + 1))
+      'The next lines define outliers as more than 6 Standard Deviations outside the mean.
+      dblMaxHigh = dblAverage + 5 * Application.WorksheetFunction.StDev_P(rng.Columns(iColOffset + 1))
+      dblMinLow = dblAverage - 5 * Application.WorksheetFunction.StDev_P(rng.Columns(iColOffset + 1))
       For Each cel In rng.Columns(iColOffset + 1).Cells
          iRow = cel.Row - iRowFirst
          If IsEmpty(cel) Then

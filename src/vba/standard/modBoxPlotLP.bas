@@ -24,9 +24,9 @@ Sub BoxPlotLP()
 On Error GoTo ErrorHandler
     Const csProc As String = "BoxPlotLP"
     Dim rng As Range
-    Dim blocalsuspend As Boolean
+    Dim bLocalSuspend As Boolean
 
-    blocalsuspend = Not gbSuspended
+    bLocalSuspend = Not gbSuspended
     If Not gbSuspended Then Call SuspendStart
         
     'Application.ScreenUpdating = False
@@ -58,7 +58,7 @@ ProcExit:
     Set rngData = Nothing
     '    Application.Calculate
     
-    If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+    If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
 '    Application.Calculation = lngCalcSetting
 '    Application.ScreenUpdating = True
     Exit Sub
@@ -81,9 +81,9 @@ On Error GoTo ErrorHandler
     Dim strMsg As String
     Dim strMsgTitle As String
     Dim rngHeaders As Range
-    Dim blocalsuspend As Boolean
+    Dim bLocalSuspend As Boolean
 
-    blocalsuspend = Not gbSuspended
+    bLocalSuspend = Not gbSuspended
     If Not gbSuspended Then Call SuspendStart
 
 '    Application.ScreenUpdating = False
@@ -226,7 +226,7 @@ ProcExit:
     'Set rngData = Nothing   'moved from ErrorHandler
     'Set rngHeaders = Nothing 'moved from ErrorHandler
     Application.Calculate   'gh* needed?
-    If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+    If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
 '    Application.Calculation = lngCalcSetting
 '    Application.ScreenUpdating = True
     Exit Sub
@@ -355,7 +355,7 @@ Sub BoxPlotChart(rng As Range)
     With ActiveChart
         .ChartType = xlColumnStacked
         .SetSourceData source:=rng
-        .location where:=xlLocationAsObject, Name:=strSheetName
+        .Location where:=xlLocationAsObject, Name:=strSheetName
     End With
 
         ActiveChart.SeriesCollection(1).Select

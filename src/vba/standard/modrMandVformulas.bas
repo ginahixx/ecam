@@ -19,6 +19,7 @@ Attribute VB_Name = "modrMandVformulas"
 
 ' *************************************
 '   The first group of Subs are formulas setup to run the regression calculations.
+'   New on 5-3-2021 the first group of Subs includes sufficient statistics for automated model picking (these were in the last group of Subs.)
 '   The second group of Subs are the formulas setup to provide the modeled values based on the regression.
 '   The last group of Subs are the formulas for statistics of the regression including uncertainty.
 ' *************************************
@@ -32,10 +33,6 @@ Attribute VB_Name = "modrMandVformulas"
 '   First Group
 Sub FormulasAllDataR() '(iPT As Integer)
     With rngFirstRegressEqn(iPT)
-'        .Offset(8, 0).FormulaArray = _
-'        "=INTERCEPT(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & ")),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & ")),xVals" & iPT & ",""""))"
-'        .Offset(9, 0).FormulaArray = _
-'        "=SLOPE(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & ")),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & ")),xVals" & iPT & ",""""))"
         .Offset(8, 0).FormulaArray = _
             "=INTERCEPT(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & ")),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & ")),xVals" & iPT & ",""""))"
         .Offset(9, 0).FormulaArray = _
@@ -52,13 +49,6 @@ End Sub
 
 Sub FormulasLowDataR() '(iPT As Integer)
     With rngFirstRegressEqn(iPT)
-'        .Offset(3, 1).FormulaArray = _
-'            "=RSQ(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & "<TempLow" & iPT & "),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & "<TempLow" & iPT & "),xVals" & iPT & ",""""))"
-'        .Offset(8, 1).FormulaArray = _
-'            "=INTERCEPT(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & "<TempLow" & iPT & "),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & "<TempLow" & iPT & "),xVals" & iPT & ",""""))"
-'        .Offset(9, 1).FormulaArray = _
-'            "=SLOPE(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & "<TempLow" & iPT & "),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & "<TempLow" & iPT & "),xVals" & iPT & ",""""))"
-        
         .Offset(3, 1).Formula = _
             "=RSQ(yValsLowArray" & iPT & ",xValsLowArray" & iPT & ")"
         .Offset(8, 1).Formula = _
@@ -70,13 +60,6 @@ End Sub
 
 Sub FormulasLowDataRheat() '(iPT As Integer)
     With rngFirstRegressEqn(iPT)
-'        .Offset(3, 3).FormulaArray = _
-'            "=RSQ(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">TempHigh" & iPT & "),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">TempHigh" & iPT & "),xVals" & iPT & ",""""))"
-'        .Offset(8, 3).FormulaArray = _
-'            "=INTERCEPT(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">TempHigh" & iPT & "),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & "<TempLow" & iPT & "),xVals" & iPT & ",""""))"
-'        .Offset(9, 3).FormulaArray = _
-'            "=SLOPE(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">TempHigh" & iPT & "),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">TempHigh" & iPT & "),xVals" & iPT & ",""""))"
-        
         .Offset(3, 3).Formula = _
             "=RSQ(yValsHighArray" & iPT & ",xValsHighArray" & iPT & ")"
         .Offset(8, 3).Formula = _
@@ -88,12 +71,6 @@ End Sub
 
 Sub FormulasMidDataR() '(iPT As Integer)
     With rngFirstRegressEqn(iPT)
-'        .Offset(3, 2).FormulaArray = _
-'            "=RSQ(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">=TempLow" & iPT & ")*(xVals" & iPT & "<TempHigh" & iPT & "),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">=TempLow" & iPT & ")*(xVals" & iPT & "<TempHigh" & iPT & "),xVals" & iPT & ",""""))"
-'        .Offset(8, 2).Formula = "=InterceptLow" & iPT & "+TempLow" & iPT & "*(SlopeLow" & iPT & "-SlopeMid" & iPT & ")"
-'        .Offset(9, 2).FormulaArray = _
-'            "=SLOPE(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">=TempLow" & iPT & ")*(xVals" & iPT & "<TempHigh" & iPT & "),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">=TempLow" & iPT & ")*(xVals" & iPT & "<TempHigh" & iPT & "),xVals" & iPT & ",""""))"
-        
         .Offset(3, 2).Formula = _
             "=RSQ(yValsMidArray" & iPT & ",xValsMidArray" & iPT & ")"
         .Offset(8, 2).Formula = "=InterceptLow" & iPT & "+TempLow" & iPT & "*(SlopeLow" & iPT & "-SlopeMid" & iPT & ")"
@@ -116,22 +93,12 @@ Sub FormulasHighDataR() '(iPT As Integer)
         .Offset(9, 3).Formula = _
             "=SLOPE(yValsHighArray" & iPT & ",xValsHighArray" & iPT & ")"
         
-'        .Offset(3, 3).Formula = _
-'            "=RSQ(yValsHighArray" & iPT & ",xValsHighArray" & iPT & ")"
         .Offset(8, 3).Formula = "=InterceptLow" & iPT & "+TempLow" & iPT & "*(SlopeLow" & iPT & "-SlopeHigh" & iPT & ")"
-'        .Offset(9, 3).Formula = _
-'            "=SLOPE(yValsHighArray" & iPT & ",xValsHighArray" & iPT & ")"
     End With
 End Sub
 
 Sub FormulasHighDataRheat() '(iPT As Integer)
     With rngFirstRegressEqn(iPT)
-'        .Offset(3, 1).FormulaArray = _
-'            "=RSQ(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & "<=TempLow" & iPT & "),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & "<=TempLow" & iPT & "),xVals" & iPT & ",""""))"
-'        .Offset(8, 1).Formula = "=InterceptHigh" & iPT & "+TempHigh" & iPT & "*(SlopeHigh" & iPT & "-SlopeLow" & iPT & ")"
-'        .Offset(9, 1).FormulaArray = _
-'            "=SLOPE(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & "<=TempLow" & iPT & "),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & "<=TempLow" & iPT & "),xVals" & iPT & ",""""))"
-        
         .Offset(3, 1).Formula = _
             "=RSQ(yValsLowArray" & iPT & ",xValsLowArray" & iPT & ")"
         .Offset(8, 1).Formula = "=InterceptHigh" & iPT & "+TempHigh" & iPT & "*(SlopeHigh" & iPT & "-SlopeLow" & iPT & ")"
@@ -142,12 +109,6 @@ End Sub
 
 Sub FormulasHighDataR6p() '(iPT As Integer)
     With rngFirstRegressEqn(iPT)
-'        .Offset(3, 3).FormulaArray = _
-'            "=RSQ(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">=TempHigh" & iPT & "),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">=TempHigh" & iPT & "),xVals" & iPT & ",""""))"
-'        .Offset(8, 3).Formula = "=InterceptMid" & iPT & "+TempHigh" & iPT & "*(SlopeMid" & iPT & "-SlopeHigh" & iPT & ")"
-'        .Offset(9, 3).FormulaArray = _
-'            "=SLOPE(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">=TempHigh" & iPT & "),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">=TempHigh" & iPT & "),xVals" & iPT & ",""""))"
-
         .Offset(3, 3).Formula = _
             "=RSQ(yValsHighArray" & iPT & ",xValsHighArray" & iPT & ")"
         .Offset(8, 3).Formula = "=InterceptMid" & iPT & "+TempHigh" & iPT & "*(SlopeMid" & iPT & "-SlopeHigh" & iPT & ")"
@@ -163,15 +124,12 @@ Sub FormulasChgPtModels1()
         ' Formula for modeled value
         .FormulaR1C1 = _
         "=IF(xVal" & iPT & "<TempLow" & iPT & ",InterceptLow" & iPT & "+SlopeLow" & iPT & "*xVal" & iPT & ",IF(xVal" & iPT & "<TempHigh" & iPT & ",InterceptMid" & iPT & "+SlopeMid" & iPT & "*xVal" & iPT & ",InterceptHigh" & iPT & "+SlopeHigh" & iPT & "*xVal" & iPT & "))"
-        .Locked = True
         .Offset(-1, 0).Cells(1).Value = "Modeled"
         .NumberFormat = "0.00"
     End With
     With rngResids(iPT)
         ' Formula for residual
-'        .FormulaR1C1 = "=RC[-1]-RC[-2]"
         .FormulaR1C1 = "=RC[-2]-RC[-1]"
-        .Locked = True
         .Offset(-1, 0).Cells(1).Value = "Residual"
 '        .NumberFormat = "0.00"
     End With
@@ -182,16 +140,14 @@ End Sub
 Sub FormulasAllData1()
    With rngFirstRegressEqn(iPT)
       .Value = "All Data"
-      '        .Offset(1, 0).FormulaArray = "=DEVSQ(Residuals" & iPT & ")" 'Residuals squared
       .Offset(1, 0).Formula = "=SUMSQ(Residuals" & iPT & ")" 'Residuals squared
+      .Offset(3, 0).Formula = "= 1 - (SUM(MMULT(N(Residuals" & iPT & "^2),1))) / (SUM(MMULT(N((yVals" & iPT & "-Yavg" & iPT & ")^2),1)))" 'R-squared
       
       If strNrmlzBillingData <> "NrmlzBillingData" Then
          .Offset(7, 0).FormulaR1C1 = "=SUM(Residuals" & iPT & ")/SUM(yVals" & iPT & ")"   'Net Determination Bias
       Else
          ActiveSheet.Names.Add "Usage" & iPT & "Month", RefersTo:="=pt" & iPT & "Field10"
-'         ActiveSheet.Names.Add "UsageCalc" & iPT & "Month", RefersTo:="=pt" & iPT & "Field11"  'Name created to use later in creating time-series chart
          ActiveSheet.Names.Add "Resids" & iPT & "Month", RefersTo:="=pt" & iPT & "Field12"
-'         rngFirstDataCell(iPT).Offset(-29, 0).FormulaR1C1 = "=SUM(Resids" & iPT & "Month)/SUM(Usage" & iPT & "Month)"  'Net Determination Bias
          rngFirstRegressEqn(iPT).Offset(7, 0).FormulaR1C1 = "=SUM(Resids" & iPT & "Month)/SUM(Usage" & iPT & "Month)"  'Net Determination Bias
       End If
    End With
@@ -202,33 +158,27 @@ End Sub
 
 Sub FormulasAllData2(Optional sModel As String)
 
-   'Call FormulasArraysNames
-   
-   '   Application.Calculation = lngCalcSetting
    With rngFirstRegressEqn(iPT)
+      If .Offset(-1, 0) = gcsMeanModel Then
+         .Offset(10, 0).FormulaR1C1 = "=R[-8]C"
+      End If
       If .Offset(-1, 0) = "2p" Then
          .Offset(10, 0).FormulaR1C1 = "=SteYX" & iPT & "*SQRT(1/nPrime" & iPT & "+xAvg" & iPT & "^2/DevSqX" & iPT & ")"
          .Offset(11, 0).FormulaR1C1 = "=SteYX" & iPT & "*SQRT(1/DevSqX" & iPT & ")"
       End If
+         
       .Offset(12, 0).FormulaR1C1 = "=DEVSQ(yValsModeled" & iPT & ")/(R4C/(nPoints" & iPT & "-nParams" & iPT & "))"
-      '        .Offset(13, 0).FormulaArray = "=AVERAGE(IF(ISNUMBER(yVals" & iPT & "),yVals" & iPT & ",""""))" 'Average Y-value
-      '        .Offset(14, 0).FormulaArray = "=AVERAGE(IF(ISNUMBER(xVals" & iPT & "),xVals" & iPT & ",""""))" 'Average X-value
-      '      .Offset(13, 0).Formula = "=AVERAGE(IF(MMULT(N(ISNUMBER(yVals" & iPT & ")),1),yVals" & iPT & "))" 'Average Y-value
-      '      .Offset(14, 0).Formula = "=AVERAGE(IF(MMULT(N(ISNUMBER(xVals" & iPT & ")),1),xVals" & iPT & "))" 'Average X-value
       .Offset(13, 0).Formula = "=AVERAGE(yValsISNUMBERarray" & iPT & ")" 'Average Y-value
       .Offset(14, 0).Formula = "=AVERAGE(xValsISNUMBERarray" & iPT & ")" 'Average X-value
       .Offset(18, 0).FormulaR1C1 = "=COUNT(yVals" & iPT & ")"
       .Offset(2, 0).FormulaR1C1 = "=SQRT(R[-1]C/(nPoints" & iPT & "- nParams" & iPT & "))" 'RMSE
-      .Offset(3, 0).Formula = "= 1 - (SUM(MMULT(N(Residuals" & iPT & "^2),1))) / (SUM(MMULT(N((yVals" & iPT & "-Yavg" & iPT & ")^2),1)))" 'R-squared
-      '      .Offset(4, 0).FormulaArray = "=SQRT(SUM(Residuals" & iPT & "^2)/(COUNT(yVals" & iPT & ")-nParams" & iPT & "))/AVERAGE(yVals" & iPT & ")"  'CV(RMSE)
-      .Offset(4, 0).Formula = "=SQRT(R[-3]C/(COUNT(yVals" & iPT & ")-nParams" & iPT & "))/AVERAGE(yVals" & iPT & ")"  'CV(RMSE)
+'      .Offset(3, 0).Formula = "= 1 - (SUM(MMULT(N(Residuals" & iPT & "^2),1))) / (SUM(MMULT(N((yVals" & iPT & "-Yavg" & iPT & ")^2),1)))" 'R-squared
+      .Offset(4, 0).FormulaR1C1 = "=R[-2]C/R[+9]C"  'CV(RMSE)"
       .Offset(6, 0).FormulaR1C1 = "=TEXT(Fsave" & ",""0.0%"") & "" ± "" & TEXT(R[-1]C*Fsave" & ",""0.0%"")"   'Savings Range
       If sModel = gcsMeanModel Then
-         '         .Offset(15, 0).FormulaArray = "=SQRT(R[-14]C/(nPoints" & iPT & "-nParams" & iPT & "))"
-         .Offset(15, 0).Formula = "=SQRT(R[-14]C/(nPoints" & iPT & "-nParams" & iPT & "))"
+         .Offset(15, 0).Formula = "=R[-13]C"
       Else
-         '         .Offset(15, 0).FormulaArray = "=STEYX(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & ")),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & ")),xVals" & iPT & ",""""))"
-         .Offset(15, 0).Formula = "=STEYX(yValsISNUMBERarray" & iPT & ",xValsISNUMBERarray" & iPT & ")"
+         .Offset(15, 0).Formula = "=STEYX(yValsISNUMBERarray" & iPT & ",yValsModeledISNUMBERarray" & iPT & ")"
       End If
       .Offset(16, 0).FormulaR1C1 = "=SteyX" & iPT & " / Yavg" & iPT & ""
       '***NOTE that autocorrelation coefficient is only calculated correctly for time-ordered data.
@@ -239,6 +189,9 @@ Sub FormulasAllData2(Optional sModel As String)
       End If
       .Offset(19, 0).FormulaR1C1 = "=MAX(1,nPoints" & iPT & "*(1-rho_" & iPT & ")/(1+rho_" & iPT & "))"
       .Offset(20, 0).FormulaR1C1 = "=TINV(1-ConfLvl,max(2,nPrime" & iPT & "-nParams" & iPT & "))"
+      If .Offset(-1, 0) = gcsMeanModel Then
+         .Offset(21, 0).FormulaR1C1 = "=InterceptAll" & iPT & "/R[-11]C"
+      End If
       If .Offset(-1, 0) = "2p" Then
          .Offset(21, 0).FormulaR1C1 = "=InterceptAll" & iPT & "/R[-11]C"
          .Offset(22, 0).FormulaR1C1 = "=SlopeAll" & iPT & "/R[-11]C"
@@ -249,24 +202,41 @@ Sub FormulasAllData2(Optional sModel As String)
 
    End With
     
-   '   With rngModeledData(iPT)
-   '      .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
-   '   End With
-   '   With rngResids(iPT)
-   '      .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
-   '   End With
    With rngResidsNorm(iPT)
       ' Formula for residual divided by Average Y
-      .FormulaR1C1 = "=RC[-4]/yAvg" & iPT
+        If strMV_DaytypeOrOccupancy = "Occ" Then
+            .FormulaR1C1 = "=RC[+2]/yAvg" & iPT
+        Else
+            .FormulaR1C1 = "=RC[-4]/yAvg" & iPT
+        End If
       .Locked = True
       .Offset(-1, 0).Cells(1).Value = "ResidualNorm"
       .NumberFormat = "0.00"
-      '      .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
    End With
    
+'   If strNrmlzBillingData <> "NrmlzBillingData" Then
+'      With rngModeledData(iPT)
+'         .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
+'         .Offset(1, 1).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 1).Resize(.Rows.Count - 1, 1).Value
+'      End With
+'      With rngResids(iPT)
+'         .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
+'      End With
+'      With rngResidsNorm(iPT)
+'         .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
+'      End With
+'      With rngModelAdj(iPT)
+'         .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
+'      End With
+'   End If
+   
+End Sub 'FormulasAllData2
+
+Sub ConvertModelRangesFormulasToValues()
    If strNrmlzBillingData <> "NrmlzBillingData" Then
       With rngModeledData(iPT)
          .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
+         .Offset(1, 1).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 1).Resize(.Rows.Count - 1, 1).Value
       End With
       With rngResids(iPT)
          .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
@@ -274,50 +244,44 @@ Sub FormulasAllData2(Optional sModel As String)
       With rngResidsNorm(iPT)
          .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
       End With
+      With rngModelAdj(iPT)
+         .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
+      End With
    End If
-   
-End Sub 'FormulasAllData2
+End Sub
 
 Sub FormulasArraysNames()
    With ActiveSheet
-
-    .Names.Add Name:="yValsISNUMBERarray" & iPT, RefersToR1C1:= _
-        "=IF(MMULT(N(ISNUMBER(yVals" & iPT & ")),1),IF(MMULT(N(ISNUMBER(xVals" & iPT & ")),1),yVals" & iPT & "))"
-    .Names.Add Name:="xValsISNUMBERarray" & iPT, RefersToR1C1:= _
-        "=IF(MMULT(N(ISNUMBER(yVals" & iPT & ")),1),IF(MMULT(N(ISNUMBER(xVals" & iPT & ")),1),xVals" & iPT & "))"
+      .Names.Add Name:="yValsISNUMBERarray" & iPT, RefersToR1C1:= _
+         "=IF(MMULT(N(ISNUMBER(yVals" & iPT & ")),1),IF(MMULT(N(ISNUMBER(xVals" & iPT & ")),1),yVals" & iPT & "))"
+      .Names.Add Name:="xValsISNUMBERarray" & iPT, RefersToR1C1:= _
+         "=IF(MMULT(N(ISNUMBER(yVals" & iPT & ")),1),IF(MMULT(N(ISNUMBER(xVals" & iPT & ")),1),xVals" & iPT & "))"
         
-    .Names.Add Name:="yValsLowArray" & iPT, RefersToR1C1:= _
-        "=IF(MMULT(N(xVals" & iPT & "<TempLow" & iPT & "),1),yValsISNUMBERarray" & iPT & ")"
-    .Names.Add Name:="yValsHighArray" & iPT, RefersToR1C1:= _
-        "=IF(MMULT(N(xVals" & iPT & ">=TempHigh" & iPT & "),1),yValsISNUMBERarray" & iPT & ")"
-    .Names.Add Name:="yValsMidArray" & iPT, RefersToR1C1:= _
-        "=IF(MMULT(N(xVals" & iPT & ">=TempLow" & iPT & "),1),IF(MMULT(N(xVals" & iPT & "<TempHigh" & iPT & "),1),yValsISNUMBERarray" & iPT & "))"
-    .Names.Add Name:="xValsLowArray" & iPT, RefersToR1C1:= _
-        "=IF(MMULT(N(xVals" & iPT & "<TempLow" & iPT & "),1),xValsISNUMBERarray" & iPT & ")"
-    .Names.Add Name:="xValsHighArray" & iPT, RefersToR1C1:= _
-        "=IF(MMULT(N(xVals" & iPT & ">=TempHigh" & iPT & "),1),xValsISNUMBERarray" & iPT & ")"
-    .Names.Add Name:="xValsMidArray" & iPT, RefersToR1C1:= _
-        "=IF(MMULT(N(xVals" & iPT & ">=TempLow" & iPT & "),1),IF(MMULT(N(xVals" & iPT & "<TempHigh" & iPT & "),1),xValsISNUMBERarray" & iPT & "))"
+      .Names.Add Name:="yValsLowArray" & iPT, RefersToR1C1:= _
+         "=IF(MMULT(N(xVals" & iPT & "<TempLow" & iPT & "),1),yValsISNUMBERarray" & iPT & ")"
+      .Names.Add Name:="yValsHighArray" & iPT, RefersToR1C1:= _
+         "=IF(MMULT(N(xVals" & iPT & ">=TempHigh" & iPT & "),1),yValsISNUMBERarray" & iPT & ")"
+      .Names.Add Name:="yValsMidArray" & iPT, RefersToR1C1:= _
+         "=IF(MMULT(N(xVals" & iPT & ">=TempLow" & iPT & "),1),IF(MMULT(N(xVals" & iPT & "<TempHigh" & iPT & "),1),yValsISNUMBERarray" & iPT & "))"
+         
+      .Names.Add Name:="xValsLowArray" & iPT, RefersToR1C1:= _
+         "=IF(MMULT(N(xVals" & iPT & "<TempLow" & iPT & "),1),xValsISNUMBERarray" & iPT & ")"
+      .Names.Add Name:="xValsHighArray" & iPT, RefersToR1C1:= _
+         "=IF(MMULT(N(xVals" & iPT & ">=TempHigh" & iPT & "),1),xValsISNUMBERarray" & iPT & ")"
+      .Names.Add Name:="xValsMidArray" & iPT, RefersToR1C1:= _
+         "=IF(MMULT(N(xVals" & iPT & ">=TempLow" & iPT & "),1),IF(MMULT(N(xVals" & iPT & "<TempHigh" & iPT & "),1),xValsISNUMBERarray" & iPT & "))"
+         
+'   All of the below is new for ECAMv7 to allow adjustment of standard errors to include hour adjustments (reducing the line fit standard errors):
+      .Names.Add Name:="yValsModeledISNUMBERarray" & iPT, RefersToR1C1:= _
+         "=IF(MMULT(N(ISNUMBER(yVals" & iPT & ")),1),IF(MMULT(N(ISNUMBER(xVals" & iPT & ")),1),yValsModeled" & iPT & "))"
 
-'    .Names.Add Name:="yValsLowArray" & iPT, RefersToR1C1:= _
-'        "=IF(MMULT(N(xVals" & iPT & "<TempLow" & iPT & "),1),IF(MMULT(N(ISNUMBER(yVals" & iPT & ")),1),IF(MMULT(N(ISNUMBER(xVals" & iPT & ")),1),yVals" & iPT & "))" & ")"
-'    .Names.Add Name:="yValsHighArray" & iPT, RefersToR1C1:= _
-'        "=IF(MMULT(N(xVals" & iPT & ">=TempHigh" & iPT & "),1),IF(MMULT(N(ISNUMBER(yVals" & iPT & ")),1),IF(MMULT(N(ISNUMBER(xVals" & iPT & ")),1),yVals" & iPT & "))" & ")"
-'    .Names.Add Name:="yValsMidArray" & iPT, RefersToR1C1:= _
-'        "=IF(MMULT(N(xVals" & iPT & ">=TempLow" & iPT & "),1),IF(MMULT(N(xVals" & iPT & "<TempHigh" & iPT & "),1),IF(MMULT(N(ISNUMBER(yVals" & iPT & ")),1),IF(MMULT(N(ISNUMBER(xVals" & iPT & ")),1),yVals" & iPT & "))" & "))"
-'    .Names.Add Name:="xValsLowArray" & iPT, RefersToR1C1:= _
-'        "=IF(MMULT(N(xVals" & iPT & "<TempLow" & iPT & "),1),IF(MMULT(N(ISNUMBER(yVals" & iPT & ")),1),IF(MMULT(N(ISNUMBER(xVals" & iPT & ")),1),xVals" & iPT & "))" & ")"
-'    .Names.Add Name:="xValsHighArray" & iPT, RefersToR1C1:= _
-'        "=IF(MMULT(N(xVals" & iPT & ">=TempHigh" & iPT & "),1),IF(MMULT(N(ISNUMBER(yVals" & iPT & ")),1),IF(MMULT(N(ISNUMBER(xVals" & iPT & ")),1),xVals" & iPT & "))" & ")"
-'    .Names.Add Name:="xValsMidArray" & iPT, RefersToR1C1:= _
-'        "=IF(MMULT(N(xVals" & iPT & ">=TempLow" & iPT & "),1),IF(MMULT(N(xVals" & iPT & "<TempHigh" & iPT & "),1),IF(MMULT(N(ISNUMBER(yVals" & iPT & ")),1),IF(MMULT(N(ISNUMBER(xVals" & iPT & ")),1),xVals" & iPT & "))" & "))"
-
-'    .Names.Add Name:="RhoValsAlowArray" & iPT, RefersToR1C1:= _
-'        "=IF(MMULT(N(xVals" & iPT & "<TempHigh" & iPT & "),1),xValsISNUMBERarray" & iPT & ")"
-'    .Names.Add Name:="RhoValsAhighArray" & iPT, RefersToR1C1:= _
-'        "=IF(MMULT(N(xVals" & iPT & ">=TempHigh" & iPT & "),1),xValsISNUMBERarray" & iPT & ")"
-'    .Names.Add Name:="RhoValsAmidArray" & iPT, RefersToR1C1:= _
-'        "=IF(MMULT(N(xVals" & iPT & ">=TempLow" & iPT & "),1),IF(MMULT(N(xVals" & iPT & "<TempHigh" & iPT & "),1),xValsISNUMBERarray" & iPT & "))"
+      .Names.Add Name:="yValsModeledLowArray" & iPT, RefersToR1C1:= _
+         "=IF(MMULT(N(xVals" & iPT & "<TempLow" & iPT & "),1),yValsModeledISNUMBERarray" & iPT & ")"
+      .Names.Add Name:="yValsModeledHighArray" & iPT, RefersToR1C1:= _
+         "=IF(MMULT(N(xVals" & iPT & ">=TempHigh" & iPT & "),1),yValsModeledISNUMBERarray" & iPT & ")"
+      .Names.Add Name:="yValsModeledMidArray" & iPT, RefersToR1C1:= _
+         "=IF(MMULT(N(xVals" & iPT & ">=TempLow" & iPT & "),1),IF(MMULT(N(xVals" & iPT & "<TempHigh" & iPT & "),1),yValsModeledISNUMBERarray" & iPT & "))"
+         
    End With
 End Sub
 
@@ -364,7 +328,6 @@ Sub FormulasAllSumryData2(strBasePost As String)
       .Offset(5, 0).FormulaR1C1 = "=tStat" & iPT & "/ABS(Fsave) * " & strFSUfactor & " * CVRMSE" & iPT & "*(nPoints" & iPT & "/" & strBasePost & "Sumry" & strMV_DaytypeOrOccupancy & gsFuel & "!nprime" & iPT & "*(1+2/" & strBasePost & "Sumry" & strMV_DaytypeOrOccupancy & gsFuel & "!nprime" & iPT & ")*1/nNewAll" & iPT & ")^0.5"  'Fractional Savings Uncertainty
       .Offset(5, 1).FormulaR1C1 = "="" assuming "" & TEXT(nNewAll" & iPT & ",""0"") & "" post points"""
       .Offset(6, 0).FormulaR1C1 = "=TEXT(Fsave" & ",""0.0%"") & "" ± "" & TEXT(R[-1]C*Fsave" & ",""0.0%"")"   'Savings Range
-      '        .Offset(7, 0).FormulaR1C1 = "=SUM(Residuals" & iPT & ")/SUM(yVals" & iPT & ")"   'Net Determination Bias
       
       If sModel = gcsMeanModel Then
          .Offset(15, 0).FormulaArray = "=SQRT(R[-14]C/(nPoints" & iPT & "-nParams" & iPT & "))"
@@ -387,7 +350,6 @@ Sub FormulasAllSumryData2(strBasePost As String)
       End If
       .Offset(23, 0).FormulaR1C1 = "=DEVSQ(xVals" & iPT & ")"
       .Offset(24, 0).FormulaR1C1 = "=STDEV(Residuals" & iPT & ")"
-      '        .Offset(25, 0).FormulaR1C1 = "=SUM(pt" & iPT & "Field02)"
       .Offset(25, 0).FormulaR1C1 = "=yAvg" & iPT & "*nPoints" & iPT
 
    End With
@@ -395,7 +357,11 @@ Sub FormulasAllSumryData2(strBasePost As String)
    If Left(ActiveSheet.Name, 5) <> "Nrmlz" Then
       With rngResidsNorm(iPT)
          ' Formula for residual divided by Average Y
-         .FormulaR1C1 = "=RC[-4]/yAvg" & iPT
+         If strMV_DaytypeOrOccupancy = "Occ" Then
+            .FormulaR1C1 = "=RC[+2]/yAvg" & iPT
+         Else
+            .FormulaR1C1 = "=RC[-4]/yAvg" & iPT
+         End If
          .Locked = True
          .Offset(-1, 0).Cells(1).Value = "ResidualNorm"
          .NumberFormat = "0.00"
@@ -406,6 +372,7 @@ Sub FormulasAllSumryData2(strBasePost As String)
       If strNrmlzBillingData <> "NrmlzBillingData" Then
          With rngModeledData(1)
             .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
+            .Offset(1, 1).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 1).Resize(.Rows.Count - 1, 1).Value
          End With
          With rngResids(iPT)
             .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
@@ -413,6 +380,9 @@ Sub FormulasAllSumryData2(strBasePost As String)
          With rngResidsNorm(iPT)
             .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
          End With
+        With rngModelAdj(iPT)
+           .Offset(1, 0).Resize(.Rows.Count - 1, 1).Formula = .Offset(1, 0).Resize(.Rows.Count - 1, 1).Value
+        End With
       End If
       
       ReDim rngResidsStd(1 To iPT)
@@ -422,7 +392,11 @@ Sub FormulasAllSumryData2(strBasePost As String)
       With rngResidsStd(iPT)
          .NumberFormat = "0.00"
          'Formula for standardized residuals: residual divided by the standard error, using the standard error for that portion of the regression.
-         strUncert = "=RC[-9]/"
+         If strMV_DaytypeOrOccupancy = "Occ" Then
+            strUncert = "=RC[-3]/"
+         Else
+            strUncert = "=RC[-9]/"
+         End If
          strUncert = strUncert & "MAX(0.0000000000001,IF(OR(ModelType" & strBasePost & "=""2p"",ModelType" & strBasePost & "=""1P Mean"")," & Chr(10) & ""
          strUncert = strUncert & "INDIRECT(""" & strWSperiod & "!RMSEAll"" & nPT),"
          strUncert = strUncert & Chr(10) & "IF(RC4<=INDIRECT(""" & strWSperiod & "!TempLow"" & nPT),INDIRECT(""" & strWSperiod & "!RMSELow"" & nPT),"
@@ -445,14 +419,10 @@ Sub FormulasLowData()
         .Offset(10, 1).FormulaR1C1 = "=SteYXlow" & iPT & "*SQRT(1/nPrimeLow" & iPT & "+xAvgLow" & iPT & "^2/DevSqXlow" & iPT & ")"
         .Offset(11, 1).FormulaR1C1 = "=SteYXlow" & iPT & "*SQRT(1/DevSqXlow" & iPT & ")"
         
-'        .Offset(13, 1).Formula = "=AVERAGE(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & "<TempLow" & iPT & "),yVals" & iPT & ",""""))"
-'        .Offset(14, 1).Formula = "=AVERAGE(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & "<TempLow" & iPT & "),xVals" & iPT & ",""""))"
         .Offset(13, 1).Formula = "=AVERAGE(yValsLowArray" & iPT & ")"
         .Offset(14, 1).Formula = "=AVERAGE(xValsLowArray" & iPT & ")"
         
-'        .Offset(15, 1).FormulaArray = _
-            "=STEYX(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & "<TempLow" & iPT & "),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & "<TempLow" & iPT & "),xVals" & iPT & ",""""))"
-        .Offset(15, 1).Formula = "=STEYX(yValsLowArray" & iPT & ",xValsLowArray" & iPT & ")"
+        .Offset(15, 1).Formula = "=STEYX(yValsLowArray" & iPT & ",yValsModeledLowArray" & iPT & ")"
         
         .Offset(16, 1).FormulaR1C1 = "=SteyXlow" & iPT & " / YavgLow" & iPT & ""
 '***NOTE that autocorrelation coefficient is only calculated correctly for time-ordered data.
@@ -460,10 +430,8 @@ Sub FormulasLowData()
             .Offset(17, 1).FormulaR1C1 = 0  'autocorrelation coefficient = 0 for monthly billing data.
         Else
         
-'            .Offset(17, 1).FormulaArray = "=SQRT(RSQ(IF(xValsA" & iPT & "<TempLow" & iPT & ",RhoValsA" & iPT & ",""""),IF(xValsA" & iPT & "<TempLow" & iPT & ",RhoValsB" & iPT & ","""")))"
             .Offset(17, 1).FormulaArray = "=ABS(CORREL(IF(xValsA" & iPT & "<TempLow" & iPT & ",RhoValsA" & iPT & ",""""),IF(xValsA" & iPT & "<TempLow" & iPT & ",RhoValsB" & iPT & ","""")))"
         End If
-'        .Offset(18, 1).FormulaArray = "=SUM(IF(xVals" & iPT & "<TempLow" & iPT & ",1,0))"
         .Offset(18, 1).FormulaR1C1 = "=COUNTIF(xVals" & iPT & ",""<"" & TempLow" & iPT & ")"
         
 '***If only 2 points below a change point, there is no uncertainty.  Set the Standard Error the same as above the change point to get reasonable uncertainty.
@@ -475,7 +443,6 @@ Sub FormulasLowData()
         .Offset(21, 1).FormulaR1C1 = "=InterceptLow" & iPT & "/R[-11]C"
         .Offset(22, 1).FormulaR1C1 = "=SlopeLow" & iPT & "/R[-11]C"
         
-'        .Offset(23, 1).FormulaArray = "=DEVSQ(IF(xVals" & iPT & "<TempLow" & iPT & ",xVals" & iPT & ",""""))"
         .Offset(23, 1).Formula = "=DEVSQ(xValsLowArray" & iPT & ")"
         .Offset(24, 1).FormulaArray = "=STDEV(IF(xVals" & iPT & "<TempLow" & iPT & ",Residuals" & iPT & ",""""))"
         
@@ -488,14 +455,10 @@ Sub FormulasMidData()
         .Offset(10, 2).FormulaR1C1 = "=SteYXmid" & iPT & "*SQRT(1/nPrimeMid" & iPT & "+ xAvgMid" & iPT & "^2/DevSqXmid" & iPT & ")"
         .Offset(11, 2).FormulaR1C1 = "=SteYXmid" & iPT & "*SQRT(1/DevSqXmid" & iPT & ")"
            
-'        .Offset(13, 2).FormulaArray = "=AVERAGE(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">=TempLow" & iPT & ")*(xVals" & iPT & "<TempHigh" & iPT & "),yVals" & iPT & ",""""))"
-'        .Offset(14, 2).FormulaArray = "=AVERAGE(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">=TempLow" & iPT & ")*(xVals" & iPT & "<TempHigh" & iPT & "),xVals" & iPT & ",""""))"
         .Offset(13, 2).Formula = "=AVERAGE(yValsMidArray" & iPT & ")"
         .Offset(14, 2).Formula = "=AVERAGE(xValsMidArray" & iPT & ")"
         
-'        .Offset(15, 2).FormulaArray = _
-'            "=STEYX(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">=TempLow" & iPT & ")*(xVals" & iPT & "<TempHigh" & iPT & "),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">=TempLow" & iPT & ")*(xVals" & iPT & "<TempHigh" & iPT & "),xVals" & iPT & ",""""))"
-        .Offset(15, 2).Formula = "=STEYX(yValsMidArray" & iPT & ",xValsMidArray" & iPT & ")"
+        .Offset(15, 2).Formula = "=STEYX(yValsMidArray" & iPT & ",yValsModeledMidArray" & iPT & ")"
         
         .Offset(16, 2).FormulaR1C1 = "=SteyXmid" & iPT & " / yAvgMid" & iPT & ""
 '***NOTE that autocorrelation coefficient is only calculated correctly for time-ordered data.
@@ -504,16 +467,13 @@ Sub FormulasMidData()
         Else
             .Offset(17, 2).FormulaArray = "=ABS(CORREL(IF((xValsA" & iPT & ">=TempLow" & iPT & ")*(xValsA" & iPT & "<TempHigh" & iPT & "),RhoValsA" & iPT & ",""""),IF((xValsA" & iPT & ">=TempLow" & iPT & ")*(xValsA" & iPT & "<TempHigh" & iPT & "),RhoValsB" & iPT & ","""")))"
         End If
-'        .Offset(18, 2).FormulaArray = "=SUM(IF((xVals" & iPT & ">=TempLow" & iPT & ")*(xVals" & iPT & "<TempHigh" & iPT & "),1,0))"
         .Offset(18, 2).FormulaR1C1 = "=COUNTIFS(xVals" & iPT & ","">="" & TempLow" & iPT & ",xVals" & iPT & ",""<"" & TempHigh" & iPT & ")"
 
         .Offset(19, 2).FormulaR1C1 = "=MAX(1,nMid" & iPT & "*(1-RhoMid" & iPT & ")/(1+RhoMid" & iPT & "))"
         .Offset(20, 2).FormulaR1C1 = "=TINV(1-ConfLvl,max(2,nPrimeMid" & iPT & "-nParamsMid" & iPT & "))"
         .Offset(21, 2).FormulaR1C1 = "=InterceptMid" & iPT & "/R[-11]C"
         .Offset(22, 2).FormulaR1C1 = "=SlopeMid" & iPT & "/R[-11]C"
-'        .Offset(23, 2).FormulaArray = "=DEVSQ(IF((xVals" & iPT & ">=TempLow" & iPT & ")*(xVals" & iPT & "<TempHigh" & iPT & "),xVals" & iPT & ",""""))"
         .Offset(23, 2).Formula = "=DEVSQ(xValsMidArray" & iPT & ")"
-'        .Offset(24, 2).FormulaArray = "=STDEV(IF((xVals" & iPT & ">=TempLow" & iPT & ")*(xVals" & iPT & "<TempHigh" & iPT & "),Residuals" & iPT & ",""""))"
         .Offset(24, 2).FormulaArray = "=STDEV(IF((xVals" & iPT & ">=TempLow" & iPT & ")*(xVals" & iPT & "<TempHigh" & iPT & "),Residuals" & iPT & ",""""))"
         .Offset(25, 2).FormulaR1C1 = "=yAvgMid" & iPT & "*nMid" & iPT
     End With
@@ -524,14 +484,10 @@ Sub FormulasHighData()
         .Offset(10, 3).FormulaR1C1 = "=SteYXhigh" & iPT & "*SQRT(1/nPrimeHigh" & iPT & "+ xAvgHigh" & iPT & "^2/DevSqXhigh" & iPT & ")"
         .Offset(11, 3).FormulaR1C1 = "=SteYXhigh" & iPT & "*SQRT(1/DevSqXhigh" & iPT & ")"
            
-'        .Offset(13, 3).FormulaArray = "=AVERAGE(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">=TempHigh" & iPT & "),yVals" & iPT & ",""""))"
-'        .Offset(14, 3).FormulaArray = "=AVERAGE(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">=TempHigh" & iPT & "),xVals" & iPT & ",""""))"
         .Offset(13, 3).Formula = "=AVERAGE(yValsHighArray" & iPT & ")"
         .Offset(14, 3).Formula = "=AVERAGE(xValsHighArray" & iPT & ")"
         
-'        .Offset(15, 3).FormulaArray = _
-'            "=STEYX(IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">=TempHigh" & iPT & "),yVals" & iPT & ",""""),IF((ISNUMBER(xVals" & iPT & "))*(ISNUMBER(yVals" & iPT & "))*(xVals" & iPT & ">=TempHigh" & iPT & "),xVals" & iPT & ",""""))"
-        .Offset(15, 3).Formula = "=STEYX(yValsHighArray" & iPT & ",xValsHighArray" & iPT & ")"
+        .Offset(15, 3).Formula = "=STEYX(yValsHighArray" & iPT & ",yValsModeledHighArray" & iPT & ")"
         
         .Offset(16, 3).FormulaR1C1 = "=SteyXhigh" & iPT & " / yAvgHigh" & iPT & ""
 '***NOTE that autocorrelation coefficient is only calculated correctly for time-ordered data.
@@ -540,7 +496,6 @@ Sub FormulasHighData()
         Else
             .Offset(17, 3).FormulaArray = "=ABS(CORREL(IF(xValsA" & iPT & ">=TempHigh" & iPT & ",RhoValsA" & iPT & ",""""),IF(xValsA" & iPT & ">=TempHigh" & iPT & ",RhoValsB" & iPT & ","""")))"
         End If
-'        .Offset(18, 3).FormulaArray = "=SUM(IF(xVals" & iPT & ">=TempHigh" & iPT & ",1,0))"
         .Offset(18, 3).FormulaR1C1 = "=COUNTIF(xVals" & iPT & ","">="" & TempHigh" & iPT & ")"
 '***If only 2 points above a change point, there is no uncertainty.  Set the Standard Error the same as below the change point to get reasonable uncertainty.
         If strNrmlzBillingData = "NrmlzBillingData" And .Offset(18, 3).Value < 3 Then
@@ -550,7 +505,6 @@ Sub FormulasHighData()
         .Offset(20, 3).FormulaR1C1 = "=TINV(1-ConfLvl,max(2,nPrimeHigh" & iPT & "-nParamsHigh" & iPT & "))"
         .Offset(21, 3).FormulaR1C1 = "=InterceptHigh" & iPT & "/R[-11]C"
         .Offset(22, 3).FormulaR1C1 = "=SlopeHigh" & iPT & "/R[-11]C"
-'        .Offset(23, 3).FormulaArray = "=DEVSQ(IF(xVals" & iPT & ">=TempHigh" & iPT & ",xVals" & iPT & ",""""))"
         .Offset(23, 3).Formula = "=DEVSQ(xValsHighArray" & iPT & ")"
         .Offset(24, 3).FormulaArray = "=STDEV(IF(xVals" & iPT & ">=TempHigh" & iPT & ",Residuals" & iPT & ",""""))"
         .Offset(25, 3).FormulaR1C1 = "=yAvgHigh" & iPT & "*nHigh" & iPT
@@ -601,7 +555,6 @@ Sub ModelChtPoints(Optional sModel As String)
     Dim rngFirst As Range
     Dim strFormula As String
     
-'    iptName = 1 * Right(ActiveSheet.PivotTables(iPT).Name, Len(ActiveSheet.PivotTables(iPT).Name) - 6)
     iCol = ActiveSheet.PivotTables("ptECAM" & iPT).TableRange1.Cells(1, 1).Offset(0, 10).Column
     Set rngFirst = Cells(9, iCol)
 
@@ -609,8 +562,7 @@ Sub ModelChtPoints(Optional sModel As String)
     rngFirst.Offset(1, 0).FormulaR1C1 = "=IF(ISNUMBER(TempLow" & iPT & "),TempLow" & iPT & ",R[-1]C)"
     rngFirst.Offset(3, 0).FormulaR1C1 = "=MAX(pt" & iPT & "Field01)"
     rngFirst.Offset(2, 0).FormulaR1C1 = "=IF(ISNUMBER(TempHigh" & iPT & "),TempHigh" & iPT & ",R[1]C)"
-'    Range(rngFirst.Offset(0, 1), rngFirst.Offset(3, 1)).FormulaR1C1 = _
-'        "=IF(RC[-1]<TempLow" & iPT & ",InterceptLow" & iPT & "+SlopeLow" & iPT & "*RC[-1],IF(RC[-1]<TempHigh" & iPT & ",InterceptMid" & iPT & "+SlopeMid" & iPT & "*RC[-1],InterceptHigh" & iPT & "+SlopeHigh" & iPT & "*RC[-1]))"
+    
     If sModel = gcsMeanModel Then
         strFormula = "=YAvg" & iPT
     Else
@@ -618,7 +570,20 @@ Sub ModelChtPoints(Optional sModel As String)
         strFormula = strFormula & "IF(RC[-1]<TempLow" & iPT & ",InterceptLow" & iPT & "+SlopeLow" & iPT & "*RC[-1],IF(RC[-1]<TempHigh" & iPT & ",InterceptMid" & iPT & "+SlopeMid" & iPT & "*RC[-1],InterceptHigh" & iPT & "+SlopeHigh" & iPT & "*RC[-1])))"
     End If
     Range(rngFirst.Offset(0, 1), rngFirst.Offset(3, 1)).FormulaR1C1 = strFormula
+    
+    If strMV_FormulasToValues = "Yes" Then
+        Range(rngFirst.Offset(0, 0), rngFirst.Offset(3, 1)).FormulaR1C1 = Range(rngFirst.Offset(0, 0), rngFirst.Offset(3, 1)).Value
+    End If
+    
     Set rngFirst = Nothing
+End Sub
+
+Sub MVFormulasToValuesSetting()
+    If strAutomate <> "Automate" Then
+        UserFormMV_FormulasToValues.Show
+    Else
+        strMV_FormulasToValues = "Yes"
+    End If
 End Sub
 
 Sub FormulasFormat()
@@ -650,6 +615,11 @@ Sub FormulasFormat()
         Range(.Offset(23, 0), .Offset(23, 3)).NumberFormat = "#,##0.0" 'Sum squared diffs. X-Xavg
         Range(.Offset(24, 0), .Offset(24, 3)).NumberFormat = "0.000" 'Standard Dev. of Residuals
         Range(.Offset(25, 0), .Offset(25, 3)).NumberFormat = "#,##0" 'Total Y-values
+        
+        ActiveSheet.Calculate
+        If strMV_FormulasToValues = "Yes" Then
+            Range(.Offset(0, 0), .Offset(25, 3)).FormulaR1C1 = Range(.Offset(0, 0), .Offset(25, 3)).Value
+        End If
     End With
 End Sub
 

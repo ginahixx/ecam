@@ -1,10 +1,10 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} UserForm13AnalysisPeriods 
    Caption         =   "Input the Dates for the Analysis Periods"
-   ClientHeight    =   3990
-   ClientLeft      =   42
-   ClientTop       =   434
-   ClientWidth     =   8449.001
+   ClientHeight    =   4065
+   ClientLeft      =   28
+   ClientTop       =   343
+   ClientWidth     =   8554.001
    OleObjectBlob   =   "UserForm13AnalysisPeriods.frx":0000
    StartUpPosition =   1  'CenterOwner
 End
@@ -44,6 +44,7 @@ Private Sub UserForm_Initialize()
 End Sub
 
 Private Sub TextBox2_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+    If TextBox2.Value = "" Then TextBox2.Value = 40000
     If DateValue(TextBox2.Value) < dblMax Then
         TextBox3.Value = Format(DateValue(TextBox2.Value) + 1, "m-d-yyyy")
         TextBox4.Value = Format(dblMax, "m-d-yyyy")

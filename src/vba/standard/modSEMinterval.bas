@@ -16,7 +16,6 @@ Attribute VB_Name = "modSEMinterval"
 'limitations under the License.
 '===========================================================================
 
-
 Sub ResampleSEMstart()
    If SheetExists("Resample") Then
       Worksheets("Resample").Activate
@@ -46,9 +45,9 @@ Sub SEMinterval()
          Dim WB1 As Workbook
          Dim WS1 As Worksheet
          Dim WB2 As Workbook
-         Dim blocalsuspend As Boolean
+         Dim bLocalSuspend As Boolean
 
-         blocalsuspend = Not gbSuspended
+         bLocalSuspend = Not gbSuspended
          If Not gbSuspended Then Call SuspendStart
     
          If Not (SheetExists("Data") And SheetExists("Project Data")) Then
@@ -81,7 +80,7 @@ Sub SEMinterval()
          End With
     
          If Not SheetExists("LP_DOW") Then         'Not in SEMMonthly*************************
-            Call DaytypingControl("Automate")    'Not in SEMMonthly*************************
+            Call DaytypingControl("Automate") 'Not in SEMMonthly*************************
             UserFormDaytypesMsg.Show             'Not in SEMMonthly*************************
             GoTo ProcExit '''*** NOTE SUB EXIT   'Not in SEMMonthly*************************
          End If                                    'Not in SEMMonthly*************************
@@ -106,7 +105,7 @@ Sub SEMinterval()
             Application.Calculation = xlCalculationAutomatic
     
             ActiveSheet.ChartObjects(1).Duplicate.Select
-            ActiveChart.location where:=xlLocationAsNewSheet, Name:="Ongoing Energy Use Chart"
+            ActiveChart.Location where:=xlLocationAsNewSheet, Name:="Ongoing Energy Use Chart"
             strFuel = Evaluate(ActiveWorkbook.Names("strFuel").Value)
             '  On Error Resume Next
 '            If SheetExists("BaseByDtyps2") Then Worksheets("BaseByDtyps2").Tab.Color = 255
@@ -128,7 +127,7 @@ ProcExit:
          Set WB2 = Nothing
          Set WS1 = Nothing
 
-         If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+         If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
          Exit Sub
 
 ErrorHandler:
@@ -153,14 +152,14 @@ Sub ResultsSEMinterval()
    '   *** Baseline
    strWS = "BaseSumryDtype" & strFuel
    Range("A2").FormulaR1C1 = "=COUNT(" & strWS & "!pt1Field0Category)" 'Days in Period
-   strMvDaytypeOrOccupancy = Evaluate(ActiveWorkbook.Names("mvDaytypeOrOccupancy").Value)
-   If strMvDaytypeOrOccupancy = "Dtype" And strUseOrRate = "Rate" Then
+   strMVdaytypeOrOccupancy = Evaluate(ActiveWorkbook.Names("mvDaytypeOrOccupancy").Value)
+   If strMVdaytypeOrOccupancy = "Dtype" And strUseOrRate = "Rate" Then
       Range("A3").FormulaR1C1 = "=24*SUM(" & strWS & "!pt1Field03)" 'Modeled baseline
    Else
       Range("A3").FormulaR1C1 = "=SUM(" & strWS & "!pt1Field03)" 'Modeled baseline
    End If
    Range("A4").Value = 0
-   If strMvDaytypeOrOccupancy = "Dtype" And strUseOrRate = "Rate" Then
+   If strMVdaytypeOrOccupancy = "Dtype" And strUseOrRate = "Rate" Then
       Range("A6").FormulaR1C1 = "=24*SUM(" & strWS & "!pt1Field02)" 'Actual
    Else
       Range("A6").FormulaR1C1 = "=SUM(" & strWS & "!pt1Field02)" 'Actual
@@ -171,7 +170,7 @@ Sub ResultsSEMinterval()
    Range("B2").FormulaR1C1 = "=COUNTIFS(" & strWS & "!pt1Field0Category,"">="" & " & strWS & "!R4C14," & strWS & "!pt1Field0Category,""<"" & " & strWS & "!R5C14)"
    Range("C2").FormulaR1C1 = "=COUNTIFS(" & strWS & "!pt1Field0Category,"">="" & " & strWS & "!R5C14," & strWS & "!pt1Field0Category,""<"" & " & strWS & "!R6C14)"
    Range("D2").FormulaR1C1 = "=COUNTIFS(" & strWS & "!pt1Field0Category,"">="" & " & strWS & "!R6C14," & strWS & "!pt1Field0Category,""<"" & " & strWS & "!R7C14)"
-   If strMvDaytypeOrOccupancy = "Dtype" And strUseOrRate = "Rate" Then
+   If strMVdaytypeOrOccupancy = "Dtype" And strUseOrRate = "Rate" Then
       Range("B3").FormulaR1C1 = "=24*SUMIFS(" & strWS & "!pt1Field03," & strWS & "!pt1Field0Category,"">="" & " & strWS & "!R4C14," & strWS & "!pt1Field0Category,""<"" & " & strWS & "!R5C14)"
       Range("C3").FormulaR1C1 = "=24*SUMIFS(" & strWS & "!pt1Field03," & strWS & "!pt1Field0Category,"">="" & " & strWS & "!R5C14," & strWS & "!pt1Field0Category,""<"" & " & strWS & "!R6C14)"
       Range("D3").FormulaR1C1 = "=24*SUMIFS(" & strWS & "!pt1Field03," & strWS & "!pt1Field0Category,"">="" & " & strWS & "!R6C14," & strWS & "!pt1Field0Category,""<"" & " & strWS & "!R7C14)"
@@ -183,7 +182,7 @@ Sub ResultsSEMinterval()
    Range("B4").FormulaR1C1 = "=SUMIFS('Project Log'!R2C13:R101C13,'Project Log'!R2C5:R101C5,""=1"")"
    Range("C4").FormulaR1C1 = "=SUMIFS('Project Log'!R2C13:R101C13,'Project Log'!R2C5:R101C5,""=2"")"
    Range("D4").FormulaR1C1 = "=SUMIFS('Project Log'!R2C13:R101C13,'Project Log'!R2C5:R101C5,""=3"")"
-   If strMvDaytypeOrOccupancy = "Dtype" And strUseOrRate = "Rate" Then
+   If strMVdaytypeOrOccupancy = "Dtype" And strUseOrRate = "Rate" Then
       Range("B6").FormulaR1C1 = "=24*SUMIFS(" & strWS & "!pt1Field02," & strWS & "!pt1Field0Category,"">="" & " & strWS & "!R4C14," & strWS & "!pt1Field0Category,""<"" & " & strWS & "!R5C14)"
       Range("C6").FormulaR1C1 = "=24*SUMIFS(" & strWS & "!pt1Field02," & strWS & "!pt1Field0Category,"">="" & " & strWS & "!R5C14," & strWS & "!pt1Field0Category,""<"" & " & strWS & "!R6C14)"
       Range("D6").FormulaR1C1 = "=24*SUMIFS(" & strWS & "!pt1Field02," & strWS & "!pt1Field0Category,"">="" & " & strWS & "!R6C14," & strWS & "!pt1Field0Category,""<"" & " & strWS & "!R7C14)"

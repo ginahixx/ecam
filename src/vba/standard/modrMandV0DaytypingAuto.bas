@@ -19,31 +19,81 @@ Attribute VB_Name = "modrMandV0DaytypingAuto"
 Option Explicit
 
 Sub DaytypeAutoMonthly()
+'   Calls ListDaytypesAuto
+
+'   Called by Automate
+'   Called by AutomateEEaS
+
+   Dim WBactive As Workbook
+   Dim strAcctName As String
+   Dim rngFound As Range
+   Dim strModelType As String
+   
+   strModelType = "4p"
+
+   '   Set WBactive = ActiveWorkbook
    With Workbooks(strSourceDataFileName).Worksheets("ECAMautomationInputs")
-      .Range("L2:N30").Clear
+      .Range("L3:N30").Clear
       .Range("L2").Value = "MoTuWeThFrSaSuHo"
-      .Range("M2").Value = "4p"
-      .Range("N2").Value = "4p"
+      If Len(.Range("M2").Value) <= 1 Then .Range("M2").Value = strModelType
+      If Len(.Range("N2").Value) <= 1 Then .Range("N2").Value = strModelType
    End With
+   
+   '   Workbooks(strSourceDataFileName).Activate
+   '   Workbooks(strSourceDataFileName).Activate
+   '   If SheetExists("ModelTypeMatch") Then
+   '      strAcctName = Left(strSourceCSVfileName, InStr(strSourceCSVfileName, ".") - 1)
+'   strAcctName = Left(strSourceCSVfileName, Len(strSourceCSVfileName) - 4)
+   strAcctName = Left(strSourceDataFileName, Len(strSourceDataFileName) - 4)
+   '      strAcctName = Right(strAcctName, Len(strAcctName) - 5)
+   On Error Resume Next
+   With Workbooks(strSourceDataFileName).Worksheets("ModelTypeMatch")
+      Set rngFound = .Range(.Range("A2"), .Range("A1").End(xlDown)).Find(strAcctName, LookIn:=xlValues, lookat:=xlWhole)
+   End With
+   On Error GoTo 0
+   If Not rngFound Is Nothing Then
+      strModelType = rngFound.Offset(0, 1).Value
+      With Workbooks(strSourceDataFileName).Worksheets("ECAMautomationInputs")
+         .Range("M2").Value = strModelType
+         .Range("N2").Value = strModelType
+      End With
+   End If
+   '   End If
+
+   '   WBactive.Activate
+
    If SheetExists("Daytypes") Then
-   Application.DisplayAlerts = False
-   Worksheets("Daytypes").Delete
-   Application.DisplayAlerts = True
+      Application.DisplayAlerts = False
+      Worksheets("Daytypes").Delete
+      Application.DisplayAlerts = True
    End If
    Worksheets.Add
    ActiveSheet.Name = "Daytypes"
-   Range("C1").Value = "MoTuWeThFrSaSuHo"
+   Range("C1").Value = "List of Daytypes"
+   Range("C2").Value = "MoTuWeThFrSaSuHo"
    Call ListDaytypesAuto
-   Range("D1").Value = "4p"
-   Range("E1").Value = "4p"
+   Range("D2").Value = Workbooks(strSourceDataFileName).Worksheets("ECAMautomationInputs").Range("M2").Value
+   Range("E2").Value = Workbooks(strSourceDataFileName).Worksheets("ECAMautomationInputs").Range("N2").Value
    With Worksheets("Data")
       .Range(.Range("M7"), .Range("C7").End(xlDown).Offset(0, 10)).Value = "MoTuWeThFrSaSuHo"
    End With
+   
+   Set WBactive = Nothing
+   Set rngFound = Nothing
 End Sub
 
 Sub DaytypeAutomated()
+
+'   Calls DaytypesSheetHeaders
+'   Calls FindCommonDaytypes
+'   Calls CombineOverlappingDaytypes
+'   Calls ListDaytypesAuto
+
+'   Called by DaytypingSemiAuto
+
    Dim CVrmseCriterion As Double
-   Dim SlopeCriterion As Double
+   Dim MinMaxRatio As Double
+   Dim SlopeCriterion(8) As Double
    Dim UseRatioCriterion As Double
    
    Dim iDays As Integer
@@ -102,9 +152,9 @@ Sub DaytypeAutomated()
    
    Const csProc As String = "DaytypeAutomated"
 
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
     
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
    If Not IsEcamWkb Then
@@ -122,19 +172,37 @@ Sub DaytypeAutomated()
    iSu = 1
 
    Worksheets("LP_DOW").Activate
+   ActiveSheet.PivotTables("ptECAM1").PivotFields("DateRng").CurrentPage = "Baseline"
 
-   CVrmseCriterion = 0.05   '.05
-   SlopeCriterion = 0.05  '.05
-   UseRatioCriterion = 0.02  '.02
+   CVrmseCriterion = 0.05  '.05  *** Changed to 0.025 as part of adding Hour offsets by Hour in a Daytype, rather than Hour offsets by Hour of Week.
+                           '     *** This should provide a more robust solution (especially for shorter baselines) than a coefficient for every Hour of the Week.
+'   SlopeCriterion = 0.1  'Changed to array to allow to be varied by range of values within each day of the week:  If there is not much variation over the day, tiny changes in values result in a big change in slope.
+'                         'Was 0.1 for EVO; prior to that was 0.05  *** Considered 0.03 as part of adding Hour offsets by Hour in a Daytype, rather than Hour offsets by Hour of Week.
+                           '
+   UseRatioCriterion = 0.02   '0.03  '.02
    If ActiveSheet.PivotTables("ptECAM1").DataBodyRange.Rows.Count = 1 Then
-      'daily data; only UseRatioCriterion applies
+      'Daily data; only UseRatioCriterion applies.
       boolDailyData = True
-      UseRatioCriterion = 0.05
+      UseRatioCriterion = 0.02
+   End If
+   If Application.WorksheetFunction.Count(ActiveSheet.PivotTables("ptECAM1").DataBodyRange) < 184 Then
+      'Not all hours for all days of the week+holidays.  Treat as daily data; only UseRatioCriterion applies.
+      boolDailyData = True
+      UseRatioCriterion = 0.02
    End If
    
    For iCount1 = 1 To iDays
       Set rng(iCount1) = Range("B28:B51").Offset(0, iCount1)
       DayAvg(iCount1) = Application.WorksheetFunction.Average(rng(iCount1))
+'     Set SlopeCriterion(iCount1) to 0.9 if Min=Max, to 0.1 if Min=.8*Max, proportional, and to 0.05 with Min=.6*Max
+         MinMaxRatio = Application.WorksheetFunction.Min(rng(iCount1)) / Application.WorksheetFunction.Max(rng(iCount1))
+         If MinMaxRatio > 0.8 Then
+            SlopeCriterion(iCount1) = 0.1 + (MinMaxRatio - 0.8) * (0.7 - 0.1) / (0.9 - 0.8)
+         Else
+            SlopeCriterion(iCount1) = 0.05 + (MinMaxRatio - 0.6) * (0.1 - 0.05) / (0.8 - 0.6)
+         End If
+         SlopeCriterion(iCount1) = Application.WorksheetFunction.Max(0.05, SlopeCriterion(iCount1))
+         SlopeCriterion(iCount1) = Application.WorksheetFunction.Min(0.9, SlopeCriterion(iCount1))
    Next iCount1
    
    Daytypes(1) = "Mo"
@@ -148,7 +216,7 @@ Sub DaytypeAutomated()
       boolAddDaytype = False
       If boolDailyData = True And (Abs(UseRatioMo(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
       If boolDailyData = False And CVrmseMo(iCount1) < CVrmseCriterion Then
-         If (Abs(SlopeMo(iCount1) - 1) < SlopeCriterion Or Abs(UseRatioMo(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
+         If (Abs(SlopeMo(iCount1) - 1) < SlopeCriterion(1) And Abs(UseRatioMo(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
       End If
       
       If boolAddDaytype = True Then
@@ -169,6 +237,8 @@ Sub DaytypeAutomated()
                Daytypes(1) = Daytypes(1) & "Ho"
          End Select
       End If
+'      Debug.Print "iCount1", "SlopeMo", "StdErrMo", "CVrmseMo", "UseRatioMo"
+'      Debug.Print iCount1, Format(SlopeMo(iCount1), "0.00000%"), Format(StdErrMo(iCount1), "0.00000%"), Format(CVrmseMo(iCount1), "0.00000%"), Format(UseRatioMo(iCount1), "0.00000%")
    Next iCount1
 
    Daytypes(2) = "Tu"
@@ -182,7 +252,7 @@ Sub DaytypeAutomated()
       boolAddDaytype = False
       If boolDailyData = True And (Abs(UseRatioTu(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
       If boolDailyData = False And CVrmseTu(iCount1) < CVrmseCriterion Then
-         If (Abs(SlopeTu(iCount1) - 1) < SlopeCriterion Or Abs(UseRatioTu(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
+         If (Abs(SlopeTu(iCount1) - 1) < SlopeCriterion(2) And Abs(UseRatioTu(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
       End If
       If boolAddDaytype = True Then
          Select Case (iCount1)
@@ -200,6 +270,8 @@ Sub DaytypeAutomated()
                Daytypes(2) = Daytypes(2) & "Ho"
          End Select
       End If
+'      Debug.Print "iCount1", "SlopeTu", "StdErrTu", "CVrmseTu", "UseRatioTu"
+'      Debug.Print iCount1, Format(SlopeTu(iCount1), "0.00000%"), Format(StdErrTu(iCount1), "0.00000%"), Format(CVrmseTu(iCount1), "0.00000%"), Format(UseRatioTu(iCount1), "0.00000%")
    Next iCount1
    
    Daytypes(3) = "We"
@@ -213,7 +285,7 @@ Sub DaytypeAutomated()
       boolAddDaytype = False
       If boolDailyData = True And (Abs(UseRatioWe(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
       If boolDailyData = False And CVrmseWe(iCount1) < CVrmseCriterion Then
-         If (Abs(SlopeWe(iCount1) - 1) < SlopeCriterion Or Abs(UseRatioWe(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
+         If (Abs(SlopeWe(iCount1) - 1) < SlopeCriterion(3) And Abs(UseRatioWe(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
       End If
       If boolAddDaytype = True Then
          Select Case (iCount1)
@@ -229,6 +301,8 @@ Sub DaytypeAutomated()
                Daytypes(3) = Daytypes(3) & "Ho"
          End Select
       End If
+'      Debug.Print "iCount1", "SlopeWe", "StdErrWe", "CVrmseWe", "UseRatioWe"
+'      Debug.Print iCount1, Format(SlopeWe(iCount1), "0.00000%"), Format(StdErrWe(iCount1), "0.00000%"), Format(CVrmseWe(iCount1), "0.00000%"), Format(UseRatioWe(iCount1), "0.00000%")
    Next iCount1
    
    Daytypes(4) = "Th"
@@ -242,7 +316,7 @@ Sub DaytypeAutomated()
       boolAddDaytype = False
       If boolDailyData = True And (Abs(UseRatioTh(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
       If boolDailyData = False And CVrmseTh(iCount1) < CVrmseCriterion Then
-         If (Abs(SlopeTh(iCount1) - 1) < SlopeCriterion Or Abs(UseRatioTh(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
+         If (Abs(SlopeTh(iCount1) - 1) < SlopeCriterion(4) And Abs(UseRatioTh(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
       End If
       If boolAddDaytype = True Then
          Select Case (iCount1)
@@ -256,6 +330,8 @@ Sub DaytypeAutomated()
                Daytypes(4) = Daytypes(4) & "Ho"
          End Select
       End If
+'      Debug.Print "iCount1", "SlopeTh", "StdErrTh", "CVrmseTh", "UseRatioTh"
+'      Debug.Print iCount1, Format(SlopeTh(iCount1), "0.00000%"), Format(StdErrTh(iCount1), "0.00000%"), Format(CVrmseTh(iCount1), "0.00000%"), Format(UseRatioTh(iCount1), "0.00000%")
    Next iCount1
    
    Daytypes(5) = "Fr"
@@ -269,7 +345,7 @@ Sub DaytypeAutomated()
       boolAddDaytype = False
       If boolDailyData = True And (Abs(UseRatioFr(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
       If boolDailyData = False And CVrmseFr(iCount1) < CVrmseCriterion Then
-         If (Abs(SlopeFr(iCount1) - 1) < SlopeCriterion Or Abs(UseRatioFr(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
+         If (Abs(SlopeFr(iCount1) - 1) < SlopeCriterion(5) And Abs(UseRatioFr(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
       End If
       If boolAddDaytype = True Then
          Select Case (iCount1)
@@ -281,6 +357,8 @@ Sub DaytypeAutomated()
                Daytypes(5) = Daytypes(5) & "Ho"
          End Select
       End If
+'      Debug.Print "iCount1", "SlopeFr", "StdErrFr", "CVrmseFr", "UseRatioFr"
+'      Debug.Print iCount1, Format(SlopeFr(iCount1), "0.00000%"), Format(StdErrFr(iCount1), "0.00000%"), Format(CVrmseFr(iCount1), "0.00000%"), Format(UseRatioFr(iCount1), "0.00000%")
    Next iCount1
    
    Daytypes(6) = "Sa"
@@ -293,7 +371,7 @@ Sub DaytypeAutomated()
       UseRatioSa(iCount1) = DayAvg(iCount1 + 6) / DayAvg(6)
       boolAddDaytype = False
       If boolDailyData = False And CVrmseSa(iCount1) < CVrmseCriterion Then
-         If (Abs(SlopeSa(iCount1) - 1) < SlopeCriterion Or Abs(UseRatioSa(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
+         If (Abs(SlopeSa(iCount1) - 1) < SlopeCriterion(6) And Abs(UseRatioSa(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
       End If
       If boolAddDaytype = True Then
          Select Case (iCount1)
@@ -303,18 +381,21 @@ Sub DaytypeAutomated()
                Daytypes(6) = Daytypes(6) & "Ho"
          End Select
       End If
+'      Debug.Print "iCount1", "SlopeSa", "StdErrSa", "CVrmseSa", "UseRatioSa"
+'      Debug.Print iCount1, Format(SlopeSa(iCount1), "0.00000%"), Format(StdErrSa(iCount1), "0.00000%"), Format(CVrmseSa(iCount1), "0.00000%"), Format(UseRatioSa(iCount1), "0.00000%")
    Next iCount1
    
    Daytypes(7) = "Su"
    For iCount1 = 1 To iSu
-      If boolAddDaytype = True Then
+      If boolDailyData = False Then
          SlopeSu(iCount1) = Application.WorksheetFunction.Slope(rng(iCount1 + 7), rng(7))
          StdErrSu(iCount1) = Application.WorksheetFunction.Index(Application.WorksheetFunction.LinEst(rng(iCount1 + 7), rng(7), True, True), 3, 2)
          CVrmseSu(iCount1) = StdErrSu(iCount1) / DayAvg(7)
       End If
       UseRatioSu(iCount1) = DayAvg(iCount1 + 7) / DayAvg(7)
+      boolAddDaytype = False
       If boolDailyData = False And CVrmseSu(iCount1) < CVrmseCriterion Then
-         If (Abs(SlopeSu(iCount1) - 1) < SlopeCriterion Or Abs(UseRatioSu(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
+         If (Abs(SlopeSu(iCount1) - 1) < SlopeCriterion(7) And Abs(UseRatioSu(iCount1) - 1) < UseRatioCriterion) Then boolAddDaytype = True
       End If
       If boolAddDaytype = True Then
          Select Case (iCount1)
@@ -322,6 +403,8 @@ Sub DaytypeAutomated()
                Daytypes(7) = Daytypes(7) & "Ho"
          End Select
       End If
+'      Debug.Print "iCount1", "SlopeSu", "StdErrSu", "CVrmseSu", "UseRatioSu"
+'      Debug.Print iCount1, Format(SlopeSu(iCount1), "0.00000%"), Format(StdErrSu(iCount1), "0.00000%"), Format(CVrmseSu(iCount1), "0.00000%"), Format(UseRatioSu(iCount1), "0.00000%")
    Next iCount1
    
    Daytypes(8) = "Ho"
@@ -335,6 +418,9 @@ Sub DaytypeAutomated()
    Worksheets.Add After:=ActiveSheet
    ActiveSheet.Name = "Daytypes"
    
+   Range("A1:AZ50").Clear
+   Call DaytypesSheetHeaders
+
    For iCount1 = 1 To iDays
       Range("C1000").End(xlUp).Offset(1, 0).Value = Daytypes(iCount1)
    Next iCount1
@@ -343,10 +429,8 @@ Sub DaytypeAutomated()
    Call CombineOverlappingDaytypes
    Call ListDaytypesAuto
    
-   Columns("A:C").EntireColumn.AutoFit
-   
 ProcExit:
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Set rng(1) = Nothing
    Set rng(2) = Nothing
    Set rng(3) = Nothing
@@ -369,6 +453,37 @@ ErrorHandler:
    Resume
 End Sub
 
+Sub DaytypesSheetHeaders()
+
+   Range("A1").Value = "Day of Week"
+   Range("B1").Value = "Daytype"
+   Range("C1").Value = "List of Daytypes"
+   
+   Range("D1").Value = "Base Model Types for" & vbCrLf & "Daily and Monthly"
+   Range("E1").Value = "Post Model Types for" & vbCrLf & "Daily and Monthly"
+   Range("D1:E9").HorizontalAlignment = xlCenter
+
+   Range("G1").Value = "Day of Week"
+   Range("H1").Value = "Base DOW Offset"
+   Range("I1").Value = "Post DOW Offset"
+'   Range("G2").Value = "Columns G through I are not presently used."
+'   Range("G3").Value = "They could be used for Daily models in the future."
+'   Range("G2:I3").HorizontalAlignment = xlCenterAcrossSelection
+   
+   Range("K1").Value = "Hour of Daytype"
+   
+   Range("K2").Value = 0
+   Range("K3:K25").FormulaR1C1 = "=R[-1]C+1"
+   Range("K3:K25").FormulaR1C1 = Range("K3:K25").Value
+   
+   Range("A1:AZ1").Font.Bold = True
+   Range("A1").ColumnWidth = 12
+   Range("B1:E1").ColumnWidth = 21
+   Range("G1:K1").EntireColumn.AutoFit
+   Range("L1:AZ1").ColumnWidth = 18
+   
+End Sub
+
 Sub FindCommonDaytypes()
    Dim cel As Range
    Dim cel2 As Range
@@ -376,16 +491,16 @@ Sub FindCommonDaytypes()
    Dim iCount2 As Integer
    
    For iCount1 = 8 To 1 Step -1
-      Set cel = Range("C1").Offset(iCount1, 0)
+      Set cel = Range("C2").Offset(iCount1, 0)
       For iCount2 = iCount1 - 1 To 1 Step -1
-      Set cel2 = Range("C1").Offset(iCount2, 0)
+      Set cel2 = Range("C2").Offset(iCount2, 0)
          If InStr(cel2.Value, cel.Value) > 0 Then cel.Clear
       Next iCount2
    Next iCount1
    
    For iCount1 = 8 To 0 Step -1
-      Set cel = Range("C1").Offset(iCount1, 0)
-      If Len(cel.Value) = 0 Then cel.Delete shift:=xlUp
+      Set cel = Range("C2").Offset(iCount1, 0)
+      If Len(cel.Value) = 0 Then cel.Delete Shift:=xlUp
    Next iCount1
    Set cel = Nothing
    Set cel2 = Nothing
@@ -400,11 +515,11 @@ Sub CombineOverlappingDaytypes()
    Dim iCount3 As Integer
    
    'Combine overlapping Daytypes, e.g. combine MoTuTh and TuWeTh into MoTuWeTh
-   Set rngDaytypes = Range(Range("C1"), Range("C10").End(xlUp))
+   Set rngDaytypes = Range(Range("C2"), Range("C11").End(xlUp))
    For iCount1 = rngDaytypes.Cells.Count - 1 To 1 Step -1
-      Set cel = Range("C1").Offset(iCount1, 0)
+      Set cel = Range("C2").Offset(iCount1, 0)
       For iCount2 = iCount1 - 1 To 0 Step -1
-         Set cel2 = Range("C1").Offset(iCount2, 0)
+         Set cel2 = Range("C2").Offset(iCount2, 0)
          'cel is the short string being looked for in cel2, cel is lower in the column than cel2
          For iCount3 = 2 To Len(cel.Value) Step 2  'cel.value or cel2.value?
             If InStr(cel2.Value, Mid(cel.Value, iCount3 - 1, 2)) > 0 Then
@@ -417,11 +532,11 @@ Sub CombineOverlappingDaytypes()
    Next iCount1
    
    For iCount1 = 8 To 0 Step -1
-      Set cel = Range("C1").Offset(iCount1, 0)
-      If Len(cel.Value) = 0 Then cel.Delete shift:=xlUp
+      Set cel = Range("C2").Offset(iCount1, 0)
+      If Len(cel.Value) = 0 Then cel.Delete Shift:=xlUp
    Next iCount1
    
-   For Each cel In Range(Range("C1"), Range("C13").End(xlUp)).Cells
+   For Each cel In Range(Range("C2"), Range("C14").End(xlUp)).Cells
       Call ParseDays(cel)
    Next cel
 
@@ -430,6 +545,11 @@ End Sub 'CombineOverlappingDaytypes
 Sub DaytypesAutoReading()
    'For daytypes entered in file for automation.
    'Daytypes must be entered in 2-letter abbrev form except for individual days.
+   
+'   calls ListDaytypesAuto
+'   calls IncorporateNewData
+
+'   called by DaytypingAuto
 
    Dim wbECAM As Workbook
    Dim wsECAMinputs As Worksheet
@@ -447,31 +567,92 @@ Sub DaytypesAutoReading()
    ActiveSheet.Name = "Daytypes"
    
    wsECAMinputs.Range(wsECAMinputs.Range("L2"), wsECAMinputs.Range("L2").End(xlDown)).Copy
-   Range("C1").PasteSpecial
-'   Set rngDaytypes = Range(Range("C1"), Range("C1").End(xlDown))
+   Range("C2").PasteSpecial xlPasteValues
    
    Call ListDaytypesAuto
    Call IncorporateNewData
 End Sub
 
+Sub DaytypingSemiAuto(Optional strAutomate As Variant = "Manual")
+   'User selects measure, or measure is known from input file, to use to create LPbyDOW, then daytyping is automatic.
+   'Existing capability to use LPbyDOW to change daytypes can still be used
+   
+'   Called by DaytypingAuto
+
+   Call CreateLPbyDayOfWeek(strAutomate)
+   
+   Call DaytypeAutomated
+   Call IncorporateNewData
+   Worksheets("Daytypes").Activate
+   Range("A1").Select
+End Sub
+
+Sub DaytypingAuto()
+   'For use only with full automation, reading data from a file so that
+   'the dependent variable is known.
+   
+   'Daytypes are either read from a file, or,
+   'if daytypes in file are blank, daytypes will be created automatically.
+   
+'   Called by AutomateEEaS
+'   Called by Automate
+
+'   Calls DaytypesAutoReading
+'   Calls DaytypingSemiAuto("Automate")
+
+   Const csProc As String = "DaytypingAuto"
+   strAutomate = "Automate"
+
+   Dim wbDataSource As Workbook
+   Dim rngHeaders As Range
+   Dim strFind As String
+   Dim celFound As Range
+   
+   Set wbDataSource = Workbooks(strSourceDataFileName)
+   If Len(wbDataSource.Worksheets("ECAMautomationInputs").Range("L2")) + Len(wbDataSource.Worksheets("ECAMautomationInputs").Range("L3")) > 3 Then
+      Call DaytypesAutoReading
+   Else
+      Set rngHeaders = Evaluate(ActiveWorkbook.Names("rngOrigHeaders").RefersTo)
+      strFind = Workbooks(strSourceDataFileName).Worksheets("ECAMautomationInputs").Range("F1").Value
+      Set celFound = rngHeaders.Find(strFind, LookIn:=xlValues, lookat:=xlWhole)
+      If Not celFound Is Nothing Then
+         Set rngData = celFound
+         Call DaytypingSemiAuto("Automate")
+         If strMV_DaytypeOrOccupancy = "Occ" Then
+            Call HourtypingMain
+         End If
+      Else
+         MsgBox "No dependent variable to chart in Sub" & csProc, vbOKOnly, "Missing Data"
+      End If
+   End If
+End Sub 'DaytypingAuto
+
 Sub ListDaytypesAuto()
+'Called by DaytypeAutoMonthly
+'Called by DaytypeAutomated
+'Called by DaytypesAutoReading
+
+'Calls DaytypesSheetHeaders
+
    Dim rngWeekdays As Range
    Dim rngDaytypes As Range
    Dim cel As Range
    Dim cel2 As Range
    
+   Call DaytypesSheetHeaders
+   
    '  Define Daytypes for each day of the week
-   Range("A1") = "Monday"
-   Range("A2") = "Tuesday"
-   Range("A3") = "Wednesday"
-   Range("A4") = "Thursday"
-   Range("A5") = "Friday"
-   Range("A6") = "Saturday"
-   Range("A7") = "Sunday"
-   Range("A8") = "Holiday"
+   Range("A2") = "Monday"
+   Range("A3") = "Tuesday"
+   Range("A4") = "Wednesday"
+   Range("A5") = "Thursday"
+   Range("A6") = "Friday"
+   Range("A7") = "Saturday"
+   Range("A8") = "Sunday"
+   Range("A9") = "Holiday"
 
-   Set rngWeekdays = Range("A1:A8")
-   Set rngDaytypes = Range(Range("C1"), Range("C10").End(xlUp))
+   Set rngWeekdays = Range("A2:A9")
+   Set rngDaytypes = Range(Range("C2"), Range("C11").End(xlUp))
 
    For Each cel In rngWeekdays
       For Each cel2 In rngDaytypes
@@ -506,17 +687,17 @@ Sub ListDaytypesAuto()
       End If
    Next cel2
 
-   If Range("C1").Value = "MoTuWeThFrSaSu" Then
-      Range("C1").Value = "MoTuWeThFrSaSuHo"
-      Range("C2").Clear
-      Range("B1:B8") = "MoTuWeThFrSaSuHo"
+   If Range("C2").Value = "MoTuWeThFrSaSu" Then
+      Range("C2").Value = "MoTuWeThFrSaSuHo"
+      Range("C3").Clear
+      Range("B2:B9") = "MoTuWeThFrSaSuHo"
    End If
 
    Set rngWeekdays = Nothing
    Set rngDaytypes = Nothing
    Set cel = Nothing
    Set cel2 = Nothing
-End Sub 'ListDaytypesA
+End Sub 'ListDaytypesAuto
 
 Sub ParseDays(cel As Range)
    Dim cel2 As Range

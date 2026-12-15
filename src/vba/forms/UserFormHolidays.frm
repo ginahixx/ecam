@@ -1,10 +1,10 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} UserFormHolidays 
    Caption         =   "Customize Holidays"
-   ClientHeight    =   13200
+   ClientHeight    =   12435
    ClientLeft      =   119
    ClientTop       =   462
-   ClientWidth     =   12859
+   ClientWidth     =   11914
    OleObjectBlob   =   "UserFormHolidays.frx":0000
    StartUpPosition =   1  'CenterOwner
 End
@@ -140,7 +140,7 @@ Public Sub PopulateInputBoxes()
     cboDOW.List = Array("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
     cboMonthRecurring.List = Array("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
     cboMonthSpecific.List = Array("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
-    txtStartYear = Year(Now()) - 5
+    txtStartYear = 2013
     txtEndYear = Year(Now()) + 5
     
 End Sub

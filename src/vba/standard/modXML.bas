@@ -272,7 +272,6 @@ ErrorHandler:
     Resume
 End Function
 
-
 Public Function GetFileName() As String
 'prompt user for file save location and name
 On Error GoTo ErrorHandler
@@ -284,7 +283,7 @@ On Error GoTo ErrorHandler
     sFileName = ActiveWorkbook.Name
     sFileName = Left(sFileName, InStr(sFileName, ".") - 1)
     sFileName = sFileName & "_" & ActiveSheet.Name & "_Output"
-    vFile = Application.GetSaveAsFilename(InitialFileName:=sFileName, filefilter:="XML Files (*.xml),*xml", Title:="Specifiy Filename")
+    vFile = Application.GetSaveAsFilename(InitialFileName:=sFileName, filefilter:="XML Files (*.xml),*xml", Title:="Specify Filename")
     'Debug.Print vFile
     If vFile = False Then
         GetFileName = ""

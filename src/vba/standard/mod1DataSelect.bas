@@ -37,9 +37,9 @@ Sub SelectData(Optional strAutomate As Variant = "Manual")
    Dim rngHeaders As Range
    Dim strDateConvert As String
    'Dim bScreenUpdating As Boolean
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
    
    'gh added local screenupdating to try to narrow the effect of bringing up the form
@@ -78,8 +78,8 @@ Sub SelectData(Optional strAutomate As Variant = "Manual")
             
       If iTimeCols = 5 Then GoTo FormTerminated
    Else 'For Savings Estimation Automation
-      blocalsuspend = Not gbSuspended
-      If Not gbSuspended Then Call SuspendStart
+'      bLocalSuspend = Not gbSuspended
+'      If Not gbSuspended Then Call SuspendStart
       
       If strNrmlzBillingData = "No" Then
          UserForm4TimeStampCols.UserForm_Activate
@@ -131,7 +131,7 @@ Sub SelectData(Optional strAutomate As Variant = "Manual")
             .Range("C6").PasteSpecial Paste:=xlPasteFormats
 
             If Not IsDate(.Range("C7")) Then
-               .Range("C7").EntireColumn.Insert shift:=xlToRight
+               .Range("C7").EntireColumn.Insert Shift:=xlToRight
                strDateConvert = "=IF(ISERROR(FIND("","",RC[+1])),"
                strDateConvert = strDateConvert & "RC[+1],"
                strDateConvert = strDateConvert & "IF(ISERROR(FIND("","",RIGHT(RC[+1],LEN(RC[+1])-FIND("","",RC[+1])-1))),"
@@ -160,10 +160,10 @@ Sub SelectData(Optional strAutomate As Variant = "Manual")
          Else
             Union(rngData.Columns(1), rngData.Columns(2)).Copy
             .Range("A6").PasteSpecial Paste:=xlPasteValues
-            '                .Range(.Range("A6"), .Range("A6").End(xlDown)).Offset(0, 2).FormulaR1C1 = _
-            '                "=RC[-2]+RC[-1]"
             .Range(.Range("A6"), .Range("A6").End(xlDown)).Offset(0, 2).FormulaR1C1 = _
-               "=RC[-2]+RC[-1]-INT(RC[-1])"
+            "=RC[-2]+RC[-1]"
+'            .Range(.Range("A6"), .Range("A6").End(xlDown)).Offset(0, 2).FormulaR1C1 = _
+'               "=RC[-2]+RC[-1]-INT(RC[-1])"
             Range(Range("C6"), Range("C" & iRowsVer).End(xlUp)).NumberFormat = "[$-409]m/d/yy h:mm AM/PM;@"
             If Not IsDate(.Range("C7")) Then
                strDateConvert = "=IF(ISERROR(FIND("","",RC[-2])),"
@@ -213,7 +213,7 @@ Sub SelectData(Optional strAutomate As Variant = "Manual")
    On Error GoTo 0
    ThisWorkbook.Worksheets("Lists").Copy Before:=wbNewBook.Worksheets("Data")
    With wbNewBook.Worksheets("Lists")
-      Range("P18:AB34").Delete shift:=xlUp
+      Range("P18:AB34").Delete Shift:=xlUp
       .Visible = xlVeryHidden
    End With
 
@@ -223,6 +223,12 @@ Sub SelectData(Optional strAutomate As Variant = "Manual")
    Call BinTemps(strAutomate)
     
    Call TimeIntervals  'for Load Duration Chart
+   
+    With Worksheets("Data")
+        iRows = .Range(.Range("C6"), .Range("C" & iRowsVer).End(xlUp)).Rows.Count
+        .Range("C6").End(xlToRight).Offset(0, 1).Value = "OccupancyValue"
+        .Range("C6").End(xlToRight).Offset(0, 1).Value = "ComboCats"
+    End With
     
    Call AddOccupancyValuePoint  'End of added for Schedule Chart
 
@@ -238,8 +244,9 @@ ProcExit:
 
    Set wbNewBook = Nothing
    Set rngData = Nothing
-
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   Set rngHeaders = Nothing
+    
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
 FormTerminated:
    Exit Sub
 

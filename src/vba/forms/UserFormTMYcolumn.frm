@@ -16,13 +16,6 @@ Attribute VB_Exposed = False
 
 Option Explicit
 Dim mbScreenUpdating As Boolean
-Private Sub PickRange2_Click()
-    Dim r As Range
-    On Error Resume Next
-    Set r = Application.InputBox("Select the range, then click OK.", "Select Range", RefEdit2.Text, Type:=8)
-    On Error GoTo 0
-    If Not r Is Nothing Then RefEdit2.Text = r.Address
-End Sub
 
 Private Sub CancelRangeButton_Click()
 'gh added October 2015

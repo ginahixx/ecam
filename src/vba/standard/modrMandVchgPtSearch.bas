@@ -25,7 +25,7 @@ Sub GridSearch1()
     Set WS = Nothing
 End Sub
 
-Sub Find1ChgPt(iParams As Integer, iHeat3p As Integer)
+Sub Find1ChgPt(iParams As Integer, iHeat3p As Integer, Optional boolUseSolver As Boolean)
    'gh November 2015 added error handling
    On Error GoTo ErrorHandler
    Const csProc As String = "Find1ChgPt"
@@ -34,9 +34,177 @@ Sub Find1ChgPt(iParams As Integer, iHeat3p As Integer)
    Dim xChgPt_best As Double
    Dim xMin As Double
    Dim xMax As Double
-   Dim xminChk As Double
-   Dim xmin1 As Double
-   Dim xmax1 As Double
+'   Dim xMinChk As Double
+   Dim xMin1 As Double
+   Dim xMax1 As Double
+   Dim xStep As Double
+   Dim ySolve As Double
+   Dim ySolveMin As Double
+   Dim iNumIntervals As Integer
+   Dim iLoop As Integer
+   Dim iLoopMax As Integer
+   Dim xResolution As Double
+    
+   Dim time1 As Double
+   Dim time2 As Double
+   Dim time3 As Double
+   Dim time4 As Double
+   Dim deltaTime1to2 As Double
+   Dim deltaTime2to3 As Double
+   Dim deltaTime3to4 As Double
+   
+   Dim Elapsed As Double
+   Dim strElapsed As String
+    
+   Dim celSolve As Range
+   Dim celChgPt As Range
+   Dim celIntercept1 As Range
+   Dim celSlope2 As Range
+   Dim celSlope1 As Range
+
+   time1 = Now()
+
+   Application.ScreenUpdating = False
+    
+   Set celSolve = celMinimize(iPT)
+   '''*** New on 4/11/2018 for models forcing one side to zero
+   If Right(celMinimize(iPT).End(xlUp).Value, 4) = "Zero" Then
+      Set celSolve = celMinimize(iPT).Offset(0, -2)
+      celMinimize(iPT).Offset(0, -2).FormulaR1C1 = "=10000000*abs(R[+6]C[+2]) + RC[+2]"
+      '   celMinimize(iPT).Offset(0, -2).FormulaR1C1 = "=100*abs(R[+6]C[+2])*RC[+2] + RC[+2]"
+   End If
+   '''*** End of New on 4/11/2018 for models forcing one side to zero
+   
+   Set celChgPt = celChgPtLow(iPT)
+   Set celIntercept1 = celInterceptLow(iPT)
+   Set celSlope2 = celSlopeHigh(iPT)
+   If iParams > 3 Then
+      Set celSlope1 = celSlopeLow(iPT)
+   Else
+      Set celSlope1 = Nothing
+   End If
+   If iHeat3p = 1 Then
+      Set celIntercept1 = celInterceptHigh(iPT)
+      Set celSlope2 = celSlopeLow(iPT)
+   End If
+    
+   xMin = Evaluate(ActiveSheet.Names("pt" & iPT & "Field01Small3").RefersTo)
+   If strNrmlzBillingData = "NrmlzBillingData" Then xMin = Evaluate(ActiveSheet.Names("pt" & iPT & "Field01Small2").RefersTo)
+   xMax = Evaluate(ActiveSheet.Names("pt" & iPT & "Field01Large3").RefersTo)
+   If ActiveSheet.PivotTables("ptECAM" & iPT).RowRange.Cells.Count < 8 Then
+      xMin = Evaluate(ActiveSheet.Names("pt" & iPT & "Field01Small2").RefersTo)
+      xMax = Evaluate(ActiveSheet.Names("pt" & iPT & "Field01Large2").RefersTo)
+   End If
+   
+   xResolution = (xMax - xMin) * 0.0002  '*** was 0.001 changed on 2018/03/18 so that Solver would seldom be needed. '*** was 0.0025, changed on 12/28/2015
+   xMin1 = xMin + xResolution
+   xMax1 = xMax - xResolution
+
+   xChgPt = xMin1
+   celChgPt.Value = xChgPt
+
+   ActiveSheet.Calculate
+   ySolve = celSolve.Value
+   ySolveMin = ySolve + 0.0001
+
+   iLoopMax = 20
+   iNumIntervals = 8 '20  ' 12  'was 12 on 7/26/2015  *** Reduced to 8 on 11/16/2016 because first pass is set to finer increment below
+   If gcbDebug = True Then Debug.Print xMin1, xMax1, iNumIntervals
+   For iLoop = 1 To iLoopMax
+      xStep = (xMax1 - xMin1) / iNumIntervals
+      If iLoop = 1 Then xStep = (xMax1 - xMin1) / 50  'Was 20 Changed on 5/2/2021 after testing site 24 4p models   'New line as of 11/16/2016 ***
+      If (xMax1 - xMin1) > xResolution Then
+         For xChgPt = xMin1 To xMax1 Step xStep
+            Application.StatusBar = "Test Change Point = " & Format(xChgPt, "#,###.000") & "  iLoop = " & iLoop
+            celChgPt.Value = xChgPt
+            ActiveSheet.Calculate
+            ActiveSheet.Calculate
+            If Not IsError(celSolve.Value) Then
+               If celSolve.Value < ySolveMin Then
+                  ySolveMin = celSolve.Value
+                  xChgPt_best = xChgPt
+               End If
+            End If
+         Next xChgPt
+      Else
+         Exit For
+      End If
+      xMin1 = xChgPt_best - 1 * xStep '- 0.75 * xStep
+      xMax1 = xChgPt_best + 1 * xStep '+ 0.75 * xStep
+   Next iLoop
+    
+   If boolUseSolver = True Then
+        celChgPt.Value = xChgPt_best
+        xMin1 = xChgPt_best - 0.02 * (xMax - xMin)  'xChgPt_best - 0.01 * (xMax - xMin) changed on 3-27-2021
+        If xMin1 < xMin Then xMin1 = xMin
+        If xMin1 < (xMin + xResolution) Then xMin1 = xMin + xResolution
+        xMax1 = xChgPt_best + 0.02 * (xMax - xMin)  'xmax1 = xChgPt_best + 0.01 * (xMax - xMin)  changed on 3-27-2021
+        If xMax1 > xMax Then xMax1 = xMax
+        ActiveSheet.Calculate
+        
+        time2 = Now()
+         
+        'Debug.Print Application.Calculation
+        Call SolverOptimize1chgPt(celSolve, celChgPt, xMin1, xMax1, celIntercept1, celSlope2, celSlope1)
+        'Debug.Print Application.Calculation
+        If gbCancel Then GoTo ProcExit
+        
+        time3 = Now()
+        
+        '''*** New on 4/11/2018 for models forcing one side to zero
+        If Right(celMinimize(iPT).End(xlUp).Value, 4) = "Zero" Then
+             celSolve.ClearContents
+             celSolve.Offset(6, 0).ClearContents
+        End If
+        '''*** End of New on 4/11/2018 for models forcing one side to zero
+   End If
+   
+   ActiveSheet.Calculate
+   
+   time4 = Now()
+   
+   deltaTime1to2 = (time2 - time1) * 24 * 60 * 60
+   deltaTime2to3 = (time3 - time2) * 24 * 60 * 60
+   deltaTime3to4 = (time4 - time3) * 24 * 60 * 60
+   
+   If gcbDebug Then Debug.Print "Find1ChgPt", deltaTime1to2, deltaTime2to3, deltaTime3to4
+    
+ProcExit:
+   On Error Resume Next
+   Application.StatusBar = ""
+   Set celSolve = Nothing
+   Set celChgPt = Nothing
+   Set celIntercept1 = Nothing
+   Set celSlope2 = Nothing
+   Set celSlope1 = Nothing
+   Exit Sub
+
+ErrorHandler:
+   'add more robust error messaging later
+   Debug.Print "Error in " & csProc & ". " & err.Number & ":" & err.Description
+   If err.Number = 13 Then 'Type mismatch
+      MsgBox "There was a problem processing the model you selected.", vbOKOnly + vbInformation, "Model Error"
+   Else
+      Call ShowError("Error in " & csProc & ". " & err.Number & ":" & err.Description, vbOKOnly, "", 0)
+      '        MsgBox "Error in " & csProc & ". " & Err.Number & ":" & Err.Description, vbOKOnly
+   End If
+   Resume ProcExit
+   Resume
+
+End Sub 'Find1ChgPt
+
+Sub Find1ChgPt2(iParams As Integer, iHeat3p As Integer, Optional boolUseSolver As Boolean)
+   'gh November 2015 added error handling
+   On Error GoTo ErrorHandler
+   Const csProc As String = "Find1ChgPt"
+    
+   Dim xChgPt As Double
+   Dim xChgPt_best As Double
+   Dim xMin As Double
+   Dim xMax As Double
+'   Dim xMinChk As Double
+   Dim xMin1 As Double
+   Dim xMax1 As Double
    Dim xStep As Double
    Dim ySolve As Double
    Dim ySolveMin As Double
@@ -93,10 +261,10 @@ Sub Find1ChgPt(iParams As Integer, iHeat3p As Integer)
    '    xmin = Evaluate(ActiveSheet.Names("pt" & iPT & "Field01Small6").RefersTo)
    xMax = Evaluate(ActiveSheet.Names("pt" & iPT & "Field01Large3").RefersTo)
    xResolution = (xMax - xMin) * 0.0002  '*** was 0.001 changed on 2018/03/18 so that Solver would seldom be needed. '*** was 0.0025, changed on 12/28/2015
-   xmin1 = xMin + xResolution
-   xmax1 = xMax - xResolution
+   xMin1 = xMin + xResolution
+   xMax1 = xMax - xResolution
 
-   xChgPt = xmin1
+   xChgPt = xMin1
    celChgPt.Value = xChgPt
 
    ActiveSheet.Calculate
@@ -105,15 +273,16 @@ Sub Find1ChgPt(iParams As Integer, iHeat3p As Integer)
 
    iLoopMax = 20
    iNumIntervals = 8 '20  ' 12  'was 12 on 7/26/2015  *** Reduced to 8 on 11/16/2016 because first pass is set to finer increment below
-   If gcbDebug = True Then Debug.Print xmin1, xmax1, iNumIntervals
+   If gcbDebug = True Then Debug.Print xMin1, xMax1, iNumIntervals
    For iLoop = 1 To iLoopMax
-      xStep = (xmax1 - xmin1) / iNumIntervals
-      If iLoop = 1 Then xStep = (xmax1 - xmin1) / 20 'New line as of 11/16/2016 ***
-      If (xmax1 - xmin1) > xResolution Then
-         For xChgPt = xmin1 To xmax1 Step xStep
+      xStep = (xMax1 - xMin1) / iNumIntervals
+      If iLoop = 1 Then xStep = (xMax1 - xMin1) / 20 'New line as of 11/16/2016 ***
+      If (xMax1 - xMin1) > xResolution Then
+         For xChgPt = xMin1 To xMax1 Step xStep
             Application.StatusBar = "Test Change Point = " & Format(xChgPt, "#,###.000") & "  iLoop = " & iLoop
             celChgPt.Value = xChgPt
             ActiveSheet.Calculate
+            Debug.Print "ChgPt", xChgPt, "NDB", Range("AE10").Value
             If Not IsError(celSolve.Value) Then
                If celSolve.Value < ySolveMin Then
                   ySolveMin = celSolve.Value
@@ -126,31 +295,36 @@ Sub Find1ChgPt(iParams As Integer, iHeat3p As Integer)
       Else
          Exit For
       End If
-      xmin1 = xChgPt_best - 1 * xStep '- 0.75 * xStep
-      xmax1 = xChgPt_best + 1 * xStep '+ 0.75 * xStep
+      xMin1 = xChgPt_best - 1 * xStep '- 0.75 * xStep
+      xMax1 = xChgPt_best + 1 * xStep '+ 0.75 * xStep
    Next iLoop
     
-   celChgPt.Value = xChgPt_best
-   xmin1 = xChgPt_best - 0.01 * (xMax - xMin)
-   If xmin1 < (xMin + xResolution) Then xmin1 = xMin + xResolution
-   xmax1 = xChgPt_best + 0.01 * (xMax - xMin)
-   ActiveSheet.Calculate
-   
-   time2 = Now()
-    
-   'Debug.Print Application.Calculation
-   Call SolverOptimize1chgPt(celSolve, celChgPt, xmin1, xmax1, celIntercept1, celSlope2, celSlope1)
-   'Debug.Print Application.Calculation
-   If gbCancel Then GoTo ProcExit
-   
-   time3 = Now()
-   
-   '''*** New on 4/11/2018 for models forcing one side to zero
-   If Right(celMinimize(iPT).End(xlUp).Value, 4) = "Zero" Then
-        celSolve.ClearContents
-        celSolve.Offset(6, 0).ClearContents
+   If boolUseSolver = True Then
+        celChgPt.Value = xChgPt_best
+        xMin1 = xChgPt_best - 0.02 * (xMax - xMin)  'xChgPt_best - 0.01 * (xMax - xMin) changed on 3-27-2021
+        If xMin1 < xMin Then xMin1 = xMin
+        If xMin1 < (xMin + xResolution) Then xMin1 = xMin + xResolution
+        xMax1 = xChgPt_best + 0.02 * (xMax - xMin)  'xmax1 = xChgPt_best + 0.01 * (xMax - xMin)  changed on 3-27-2021
+        If xMax1 > xMax Then xMax1 = xMax
+        ActiveSheet.Calculate
+        
+        time2 = Now()
+         
+        'Debug.Print Application.Calculation
+        Call SolverOptimize1chgPt(celSolve, celChgPt, xMin1, xMax1, celIntercept1, celSlope2, celSlope1)
+        'Debug.Print Application.Calculation
+        If gbCancel Then GoTo ProcExit
+        
+        time3 = Now()
+        
+        '''*** New on 4/11/2018 for models forcing one side to zero
+        If Right(celMinimize(iPT).End(xlUp).Value, 4) = "Zero" Then
+             celSolve.ClearContents
+             celSolve.Offset(6, 0).ClearContents
+        End If
+        '''*** End of New on 4/11/2018 for models forcing one side to zero
    End If
-   '''*** End of New on 4/11/2018 for models forcing one side to zero
+   
    ActiveSheet.Calculate
    
    time4 = Now()
@@ -183,9 +357,9 @@ ErrorHandler:
    Resume ProcExit
    Resume
 
-End Sub 'Find1ChgPt
+End Sub 'Find1ChgPt2
 
-Sub Find2ChgPts(iParams)
+Sub Find2ChgPts(iParams, Optional boolUseSolver As Boolean)
    'gh November 2015 added error handling
    On Error GoTo ErrorHandler
    Const csProc As String = "Find2ChgPts"
@@ -194,13 +368,13 @@ Sub Find2ChgPts(iParams)
    Dim xChgPt1_best As Double
    Dim xMin As Double
    Dim xMax As Double
-   Dim xmin1 As Double
-   Dim xmax1 As Double
+   Dim xMin1 As Double
+   Dim xMax1 As Double
    Dim xChgPt2 As Double
    Dim xStep1 As Double
    Dim xChgPt2_best As Double
    Dim xmin2 As Double
-   Dim xminChk As Double
+   Dim xMinChk As Double
    Dim xmax2 As Double
    Dim xStep2 As Double
    Dim ySolve As Double
@@ -258,33 +432,33 @@ Sub Find2ChgPts(iParams)
    
    xResolution = (xMax - xMin) * 0.005    '***was 0.0025. Changed on 2018-03-18 to get to Solver quicker, since Solver may be quicker with multiple variables.
    'triggers an error 13 when the list is less than the small value parameter of 6. Added trap for error in error handler 7-18-16
-   xminChk = Evaluate(ActiveSheet.Names("pt" & iPT & "Field01Small6").RefersTo) + 1 * xResolution  'was 0.1*xResolution.  Changed on 12/18/2015
-   xmin1 = xMin + xResolution
-   xmax1 = xMax - xResolution
+   xMinChk = Evaluate(ActiveSheet.Names("pt" & iPT & "Field01Small6").RefersTo) + 1 * xResolution  'was 0.1*xResolution.  Changed on 12/18/2015
+   xMin1 = xMin + xResolution
+   xMax1 = xMax - xResolution
    xmax2 = xMax
     
    '   xChgPt1 = xmin '+ 1
-   xChgPt1 = xmin1
+   xChgPt1 = xMin1
    celChgPt1.Value = xChgPt1
    celChgPt2.Value = xChgPt1 + 2 * xResolution '''''''''''''
-   If celChgPt2.Value < xminChk Then celChgPt2.Value = xminChk
+   If celChgPt2.Value < xMinChk Then celChgPt2.Value = xMinChk
     
    ActiveSheet.Calculate
-   ''''' The next line is the one most likely to fail.  Hour 18 in test file (ECAM-50sites-CZ12f-4p-v2, run as 6p) fails here.
-   ''''' The issue with calculations not completing was previously when Application.Calculate was used instead of ActiveSheet.Calculate
    ySolve = celSolve.Value
    ySolveMin = ySolve + 0.0001
 
    iLoopMax = 20
    iNumIntervals1 = 8 '25 '12 '8 '5   WAS 12 on 7/26/2015  *** Reduced to 8 on 11/16/2016 because first pass is set to finer increment below
+   If strNrmlzBillingData = "NrmlzBillingData" Then iNumIntervals1 = 20
    iNumIntervals2 = 8 '25 '12 '8 '5   WAS 12 on 7/26/2015  *** Reduced to 8 on 11/16/2016 because first pass is set to finer increment below
+   If strNrmlzBillingData = "NrmlzBillingData" Then iNumIntervals2 = 20
    For iLoop = 1 To iLoopMax
-      xStep1 = (xmax1 - xmin1) / iNumIntervals1
-      If iLoop = 1 Then xStep1 = (xmax1 - xmin1) / 20 'New line as of 11/16/2016 ***
+      xStep1 = (xMax1 - xMin1) / iNumIntervals1
+      If iLoop = 1 Then xStep1 = (xMax1 - xMin1) / 20 'New line as of 11/16/2016 ***
       xStep2 = (xmax2 - xmin2) / iNumIntervals2
       If iLoop = 1 Then xStep2 = (xmax2 - xmin2) / 20 'New line as of 11/16/2016 ***
-      If (xmax1 - xmin1) > xResolution Or (xmax2 - xmin2) > xResolution Then  '''''''''''''''''''''
-         For xChgPt1 = xmin1 To xmax1 Step xStep1
+      If (xMax1 - xMin1) > xResolution Or (xmax2 - xmin2) > xResolution Then  '''''''''''''''''''''
+         For xChgPt1 = xMin1 To xMax1 Step xStep1
             Application.StatusBar = "Test Chg.Pt. 1 = " & Format(xChgPt1, "#,###.000") & "  Chg.Pt.  2 = " & Format(xChgPt2, "#,###.000") & " iLoop = " & iLoop
             celChgPt1.Value = xChgPt1
             If (xmax2 - xmin2) > xResolution Then  '''''''''''''''''''''''''''''''''''''''''''''''
@@ -309,36 +483,38 @@ Sub Find2ChgPts(iParams)
         
       time2 = Now()
         
-      xmin1 = xChgPt1_best - 1 * xStep1 ' - 0.75 * xStep1
-      xmax1 = xChgPt1_best + 1 * xStep1 ' + 0.75 * xStep1
+      xMin1 = xChgPt1_best - 1 * xStep1 ' - 0.75 * xStep1
+      xMax1 = xChgPt1_best + 1 * xStep1 ' + 0.75 * xStep1
       xmin2 = xChgPt2_best - 1 * xStep2 ' - 0.75 * xStep2
       If xStep1 > xStep2 Then xmin2 = xChgPt2_best - 1 * xStep1
-      If xmin2 < (xmin1 + xResolution) Then xmin2 = xmin1 + xResolution
+      If xmin2 < (xMin1 + xResolution) Then xmin2 = xMin1 + xResolution
       xmax2 = xChgPt2_best + 1 * xStep2 ' + 0.75 * xStep2
       If xStep1 > xStep2 Then xmax2 = xChgPt2_best + 1 * xStep1
       If xmax2 > xMax Then xmax2 = xMax
    Next iLoop
     
-   celChgPt1.Value = xChgPt1_best
-   celChgPt2.Value = xChgPt2_best
-   xmin1 = xChgPt1_best - 0.01 * (xMax - xMin)
-   If xmin1 < (xMin + xResolution) Then xmin1 = xMin + xResolution
-   xmax1 = xChgPt1_best + 0.01 * (xMax - xMin)
-   xmin2 = xChgPt2_best - 0.01 * (xMax - xMin)
-   If xmin2 < xmax1 Then xmin2 = xmax1 + xResolution
-   xmax2 = xChgPt2_best + 0.01 * (xMax - xMin)
-   If xmax2 > (xMax - xResolution) Then xmax2 = xMax - xResolution
-    
-   Call SolverOptimize2chgPts(celSolve, celChgPt1, xmin1, xmax1, celChgPt2, xmin2, xmax2, celIntercept1, celSlope1, celSlope3, celIntercept3)
-   If gbCancel Then GoTo ProcExit
-   
-   time3 = Now()
-   '''*** New on 4/11/2018 for models forcing one side to zero
-   If Right(celMinimize(iPT).End(xlUp).Value, 4) = "Zero" Then
-        celSolve.ClearContents
-        celSolve.Offset(6, 0).ClearContents
+   If boolUseSolver = True Then
+        celChgPt1.Value = xChgPt1_best
+        celChgPt2.Value = xChgPt2_best
+        xMin1 = xChgPt1_best - 0.01 * (xMax - xMin)
+        If xMin1 < (xMin + xResolution) Then xMin1 = xMin + xResolution
+        xMax1 = xChgPt1_best + 0.01 * (xMax - xMin)
+        xmin2 = xChgPt2_best - 0.01 * (xMax - xMin)
+        If xmin2 < xMax1 Then xmin2 = xMax1 + xResolution
+        xmax2 = xChgPt2_best + 0.01 * (xMax - xMin)
+        If xmax2 > (xMax - xResolution) Then xmax2 = xMax - xResolution
+         
+        Call SolverOptimize2chgPts(celSolve, celChgPt1, xMin1, xMax1, celChgPt2, xmin2, xmax2, celIntercept1, celSlope1, celSlope3, celIntercept3)
+        If gbCancel Then GoTo ProcExit
+        
+        time3 = Now()
+        '''*** New on 4/11/2018 for models forcing one side to zero
+        If Right(celMinimize(iPT).End(xlUp).Value, 4) = "Zero" Then
+             celSolve.ClearContents
+             celSolve.Offset(6, 0).ClearContents
+        End If
+        '''*** End of New on 4/11/2018 for models forcing one side to zero
    End If
-   '''*** End of New on 4/11/2018 for models forcing one side to zero
     
    ActiveSheet.Calculate
       time4 = Now()
@@ -366,7 +542,7 @@ ErrorHandler:
    'add more robust error messaging later
    Debug.Print "Error in " & csProc & ". " & err.Number & ":" & err.Description
    If err.Number = 13 Then 'Type mismatch
-      If xminChk = 0 Then
+      If xMinChk = 0 Then
          MsgBox gcsTooManyParamsErrMsg, vbCritical + vbOKOnly, "Model Overspecified"
          gbCancel = True
       Else

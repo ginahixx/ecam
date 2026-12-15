@@ -47,6 +47,8 @@ On Error GoTo ErrorHandler
         lng_mPoints = Evaluate(ActiveWorkbook.Names("mPoints").Value)
     Else
         lng_mPoints = 365
+        strMV_DaytypeOrOccupancy = Evaluate(ActiveWorkbook.Names("mvDaytypeOrOccupancy").Value)
+        If strMV_DaytypeOrOccupancy = "Occ" Then lng_mPoints = 8760
         If strNrmlzBillingData = "NrmlzBillingData" Then lng_mPoints = 12
         ActiveWorkbook.Names.Add Name:="mPoints", RefersToR1C1:=lng_mPoints
     End If
@@ -75,6 +77,8 @@ Sub MVrngCleanup()
    '    Set rngRegressCalcs(iPT) = Nothing
        Set rngModeledData(iPT) = Nothing
        Set rngResids(iPT) = Nothing
+       Set rngResidsAdj(iPT) = Nothing
+       Set rngModelAdj(iPT) = Nothing
        Set rngResidsNorm(iPT) = Nothing
        Set rngResidsStd(iPT) = Nothing
        Set rngUncertIntervals(iPT) = Nothing
@@ -116,13 +120,11 @@ End Function
 
 Sub MVcontrol(strBasePost As String, Optional strAutomate As Variant = "Manual")
    'Calls MVnamesDefaults
-   'Calls SelectDaytype
    'Calls DeleteDependentWorksheets
    'Calls MVpivotsPrep
    'Calls GroupedPivotItemNames
    'Calls FilterDates
    'Calls SetPrePostPageField
-   'Calls CreateStaticScatterChartsFromPT
    'Calls DeleteCharts
    'Calls CreateScatterChartsFromPT
    'Calls CleanMVcharts
@@ -142,11 +144,13 @@ Sub MVcontrol(strBasePost As String, Optional strAutomate As Variant = "Manual")
    Dim sMsg As String
    Dim wsName As Name
    Dim bDisplayAlertStatus As Boolean
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    Dim strWSname As String
     
-   blocalsuspend = Not gbSuspended
+   If gcbDebug Then Debug.Print bLocalSuspend, gbSuspended, Application.Calculation, "MVcontrol1"
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
+   If gcbDebug Then Debug.Print bLocalSuspend, gbSuspended, Application.Calculation, "MVcontrol2"
 
    If Not IsEcamWkb Then
       Call NotECAMworkbook
@@ -170,12 +174,15 @@ Sub MVcontrol(strBasePost As String, Optional strAutomate As Variant = "Manual")
             GoTo ProcExit
          End If
       Else
-         UserFormDaytypeOrOccupancy2.DaytypesButton_Click
+'         UserFormDaytypeOrOccupancy2.DaytypesButton_Click
+         Call MVFormulasToValuesSetting
       End If
         
-      If strMV_DaytypeOrOccupancy = "Hour" Then
-         Call SelectDaytype
+      If strMV_DaytypeOrOccupancy = "Occ" Then
+         Call CombineDaytypeAndOcc
       End If
+            
+      If gcbDebug Then Debug.Print bLocalSuspend, gbSuspended, Application.Calculation, "MVcontrol3"
             
       If Not GetVariables(strAutomate) Then
          GoTo ProcExit
@@ -242,14 +249,14 @@ Sub MVcontrol(strBasePost As String, Optional strAutomate As Variant = "Manual")
    If gcbDebug Then Debug.Print Format(Now() - timeOld, "hh:mm:ss") & "  GroupedPivotItemsName", Application.Calculation
    timeOld = Now
    
-   Call FilterDates(3)
+   Call FilterDates(3, strAutomate)
    'SetPrePostPageField activates the worksheet specified by the first argument
    Call SetPrePostPageField(strBasePost, strBasePost & "By" & strMV_DaytypeOrOccupancy & gsFuel)  'This Filters for Baseline Data Only
    If gcbDebug Then Debug.Print Format(Now() - timeOld, "hh:mm:ss") & "  SetPrePostPageField", Application.Calculation
    timeOld = Now
    
    Call CreateScatterChartsFromPT(True)   'With the Baseline worksheet active, this creates the Scatter Charts for Baseline.
-   If gcbDebug Then Debug.Print Format(Now() - timeOld, "hh:mm:ss") & "  CreateStaticScatterChartsFromPT", Application.Calculation
+   If gcbDebug Then Debug.Print Format(Now() - timeOld, "hh:mm:ss") & "  CreateScatterChartsFromPT", Application.Calculation
    timeOld = Now
     
    If mbInsufficientPoints Then    'not enough points to model
@@ -259,8 +266,6 @@ Sub MVcontrol(strBasePost As String, Optional strAutomate As Variant = "Manual")
             sMsg = sMsg & " day type. Try redefining your Day Types."
          Case "Occ"
             sMsg = sMsg & " occupancy type. Try redefining your Occupancies."
-         Case "Hour"
-            sMsg = sMsg & "hour. Try using data with more hours."
       End Select
         
       MsgBox sMsg, vbInformation + vbOKOnly, "Insufficient Points"
@@ -311,8 +316,7 @@ Sub MVcontrol(strBasePost As String, Optional strAutomate As Variant = "Manual")
    Call CreateResidualsCharts
    If gcbDebug Then Debug.Print Format(Now() - timeOld, "hh:mm:ss") & "  CreateResidualsCharts", Application.Calculation
    timeOld = Now
-    
-    
+   
    Call MVrngCleanup
    If gcbDebug Then Debug.Print Format(Now() - timeOld, "hh:mm:ss") & "  MVrngCleanup", Application.Calculation
    timeOld = Now
@@ -321,7 +325,9 @@ Sub MVcontrol(strBasePost As String, Optional strAutomate As Variant = "Manual")
    
 
 ProcExit:
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gcbDebug Then Debug.Print bLocalSuspend, gbSuspended, Application.Calculation, "MVcontrol4"
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
+   If gcbDebug Then Debug.Print bLocalSuspend, gbSuspended, Application.Calculation, "MVcontrol5"
    On Error Resume Next
    Set wsName = Nothing
    Exit Sub
@@ -355,6 +361,7 @@ Sub UseOrRate()
       If Right(gsFuel, 3) = "kWh" Then strUseOrRate = "Cons"
    End If
    strFuelUseOrRate = gsFuel & strUseOrRate
+   ActiveWorkbook.Names.Add "strUseOrRate", strUseOrRate
 End Sub
 
 Sub DeleteDependentWorksheets(strBasePost)
@@ -395,7 +402,7 @@ Sub DeleteDependentWorksheets(strBasePost)
    Application.DisplayAlerts = bDisplayAlertStatus
 End Sub
 
-Sub FilterDates(iCell As Integer)
+Sub FilterDates(iCell As Integer, Optional strAutomate As Variant)
    Dim pTable As PivotTable
    Dim pfTime As PivotField
    Dim rngTimes As Range
@@ -415,12 +422,15 @@ Sub FilterDates(iCell As Integer)
       Set rngTimes = pTable.RowFields(1).DataRange.Columns(1)
 
       pTable.ManualUpdate = False
+If strAutomate <> "Automate" Then
       For iLng = pfTime.DataRange.Cells.Count To 1 Step -1     'pfTime.PivotItems.Count To 1 Step -1
+'        Debug.Print "iPT", iPT, "iLng", iLng
          If IsEmpty(rngTimes.Cells(iLng, iCell)) Then
             If strMV_TimeBasis = "Date" Then pfTime.PivotItems(rngTimes.Cells(iLng, 1).Value).Visible = False
             If strMV_TimeBasis = "DateHour" Then pfTime.PivotItems(Format(rngTimes.Cells(iLng, 1).Value, "m/d/yy  h AM/PM")).Visible = False
          End If
       Next iLng
+End If
       pTable.PivotFields("DateRng").CurrentPage = strPage
    Next iPT
 
@@ -508,7 +518,6 @@ Sub MVcontrolMonthly(strBasePost As String, Optional strAutomate As Variant = "M
    If Not SheetExists("Daytypes") Then
       '   If IsError(Worksheets("pt1").PivotTables("ptECAM1").PivotFields("Daytypes2")) Or strMV_DaytypeOrOccupancy <> "Dtyps2" Then
       Call GroupAllDaytypes
-      '      Call ListDaytypes
    Else
       strMV_TimeBasis = "Date"
    End If
@@ -600,7 +609,7 @@ Sub MVnoMonthlyBias()
 '   If InStr(1, strFuel, " ") <> 0 Then strFuel = Left(strFuel, InStr(1, strFuel, " ") - 1)
    
    With WS
-      iColFuel = .Range(.Range("V6"), .Range("V6").End(xlToRight)).Find(strFuel, LookIn:=xlValues, LookAt:=xlPart).Column
+      iColFuel = .Range(.Range("V6"), .Range("V6").End(xlToRight)).Find(strFuel, LookIn:=xlValues, lookat:=xlPart).Column
 '                Set c = rngHeaders.Find(strFind, LookIn:=xlValues)
       iColDIP = .Range(.Range("V6"), .Range("V6").End(xlToRight)).Find("Days in Period", LookIn:=xlValues).Column
    End With
@@ -631,7 +640,7 @@ Sub MVnoMonthlyBias()
 '         Range(.Offset(1, 0), .End(xlDown)).Offset(0, 9).FormulaR1C1 = _
 '            "=INDEX(Data!R7C" & iColFuel & ":R" & nLastRowData & "C" & iColFuel & ",MATCH(RC[-10],Data!R7C3:R" & nLastRowData & "C3,0))"
          .Offset(1, 9).FormulaArray = _
-            "=INDEX(IF(NOT(ISBLANK(Data!R7C" & iColFuel & ":R90C" & iColFuel & ")),Data!R7C" & iColFuel & ":R90C" & iColFuel & ",""""),MATCH(RC[-10],IF(NOT(ISBLANK(Data!R7C" & iColFuel & ":R90C" & iColFuel & ")),Data!R7C3:R" & nLastRowData & "C3,""""),0))"
+            "=INDEX(IF(NOT(ISBLANK(Data!R7C" & iColFuel & ":R" & nLastRowData & "C" & iColFuel & ")),Data!R7C" & iColFuel & ":R" & nLastRowData & "C" & iColFuel & ",""""),MATCH(RC[-10],IF(NOT(ISBLANK(Data!R7C" & iColFuel & ":R" & nLastRowData & "C" & iColFuel & ")),Data!R7C3:R" & nLastRowData & "C3,""""),0))"
          .Offset(1, 9).AutoFill destination:=Range(.Offset(1, 0), .End(xlDown)).Offset(0, 9)
         
          Range(.Offset(1, 0), .End(xlDown)).Offset(0, 10).FormulaR1C1 = "=RC[-8]*RC[-2]"
@@ -710,19 +719,6 @@ ErrorHandler:
 
 End Sub 'MVnoMonthlyBias
 
-Sub SelectDaytype()
-    If SheetExists("Daytypes") Then
-        ActiveWorkbook.Names.Add Name:="Daytypes2", RefersTo:="=OFFSET(Daytypes!$C$1,0,0,counta(Daytypes!$C$1:$C8),1)"
-        ActiveWorkbook.Names("Daytypes2").Visible = False
-        'line below causing error when brought here by hourly
-        UserFormSelectDaytype.ListBox1.RowSource = "Daytypes2"
-        UserFormSelectDaytype.Show
-    Else
-        MsgBox "No daytypes defined. Organizing just by hour."
-    End If
-    
-End Sub
-
 Sub ChartsAgain()
     Call CreateScatterChartsFromPT
 End Sub
@@ -737,7 +733,7 @@ End Sub
 
 Sub CleanMVcharts()
    Dim iCol As Integer
-   Dim seriesXValues As String
+   Dim seriesXvalues As String
    Dim seriesValues As String
    '    Dim iCol As Integer
    Dim chtObj As ChartObject
@@ -748,6 +744,8 @@ Sub CleanMVcharts()
    Dim strXname As String
    Dim strYname As String
    Dim strChartTitle As String
+   Dim strSeriesFormula As String
+'   Dim strMV_DaytypeOrOccupancy As String
     
    Dim xMin As Double
    Dim xMax As Double
@@ -758,9 +756,9 @@ Sub CleanMVcharts()
             .SeriesCollection(.SeriesCollection.Count).Delete
          Loop
          If .SeriesCollection.Count = 6 Then .SeriesCollection(4).Delete
-         .SeriesCollection(1).MarkerSize = 5
-         .SeriesCollection(2).MarkerSize = 4
-         .SeriesCollection(3).MarkerSize = 4
+         .SeriesCollection(1).MarkerSize = 4 '5
+         .SeriesCollection(2).MarkerSize = 4 '4
+         .SeriesCollection(3).MarkerSize = 3 '4
          .SeriesCollection(4).MarkerSize = 2
          .SeriesCollection(5).MarkerSize = 2
          With .SeriesCollection(4)
@@ -780,7 +778,7 @@ Sub CleanMVcharts()
       Set rngChtModelXVals = Range(rngFirst, rngFirst.Offset(3, 0))
       Set rngChtModelYVals = Range(rngFirst.Offset(0, 1), rngFirst.Offset(3, 1))
     
-      seriesXValues = "'" & ActiveSheet.Name & "'!" & rngChtModelXVals.Address(ReferenceStyle:=xlR1C1)
+      seriesXvalues = "'" & ActiveSheet.Name & "'!" & rngChtModelXVals.Address(ReferenceStyle:=xlR1C1)
       seriesValues = "'" & ActiveSheet.Name & "'!" & rngChtModelYVals.Address(ReferenceStyle:=xlR1C1)
         
       strChartTitle = Range("C36").Offset(0, (iptName - 1) * iColsPerPT).Value
@@ -789,41 +787,57 @@ Sub CleanMVcharts()
          .HasTitle = True
          .ChartTitle.Characters.Font.Size = 14
          .ChartTitle.Characters.Text = strChartTitle
+         With .SeriesCollection(1)
+            .MarkerForegroundColor = RGB(210, 0, 0)
+            .MarkerBackgroundColor = RGB(210, 0, 0)
+         End With
          With .SeriesCollection(2)
             .MarkerForegroundColor = RGB(67, 131, 209)
             .MarkerBackgroundColor = RGB(67, 131, 209)
-            '                .Format.Line.ForeColor.RGB = RGB(67, 131, 209)
-            '                .Format.Fill.ForeColor.RGB = RGB(67, 131, 209)
          End With
          With .SeriesCollection(3)
             .MarkerBackgroundColor = RGB(86, 67, 109)
             .MarkerForegroundColor = RGB(86, 67, 109)
-         End With
-         With .SeriesCollection(4)
-            .MarkerForegroundColor = RGB(125, 169, 223)
-            .MarkerBackgroundColor = RGB(125, 169, 223)
-         End With
-         With .SeriesCollection(5)
-            .MarkerForegroundColor = RGB(125, 169, 223)
-            .MarkerBackgroundColor = RGB(125, 169, 223)
-            '                .Format.Line.ForeColor.RGB = RGB(125, 169, 223)
-            '                .Format.Fill.ForeColor.RGB = RGB(125, 169, 223)
+            
+            strMV_DaytypeOrOccupancy = Evaluate(ActiveWorkbook.Names("mvDaytypeOrOccupancy").Value)
+            If strMV_DaytypeOrOccupancy = "Occ" Then
+                strSeriesFormula = .Formula
+                strSeriesFormula = Replace(strSeriesFormula, "Field04", "Field09")
+                strSeriesFormula = Replace(strSeriesFormula, "FieldName04", "FieldName09")
+                .Formula = strSeriesFormula
+            End If
          End With
          .SeriesCollection.NewSeries
          With .SeriesCollection(6)
             .ChartType = xlXYScatter
-            .XValues = "=" & seriesXValues
+            .XValues = "=" & seriesXvalues
             .Values = "=" & seriesValues
             .ChartType = xlXYScatterLinesNoMarkers
             '                .Format.Line.ForeColor.RGB = RGB(67, 131, 209)
             '                .Format.Fill.ForeColor.RGB = RGB(67, 131, 209)
             With .Border
                .Color = RGB(67, 131, 209)
-               .Weight = xlMedium
+'               .Weight = xlMedium
                .LineStyle = xlContinuous
             End With
+            .Format.Line.Weight = 2.75
          End With
          .Legend.LegendEntries(6).Delete
+         
+         With .SeriesCollection(5)
+'            .MarkerForegroundColor = RGB(125, 169, 223)
+'            .MarkerBackgroundColor = RGB(125, 169, 223)
+             .Delete
+         End With
+         With .SeriesCollection(4)
+'            .MarkerForegroundColor = RGB(125, 169, 223)
+'            .MarkerBackgroundColor = RGB(125, 169, 223)
+             .Delete
+         End With
+         With .SeriesCollection(3)
+            If strMV_DaytypeOrOccupancy <> "Occ" Then .Delete
+         End With
+         
          .Axes(xlValue).MajorTickMark = xlNone
          xMin = Range("L9").Offset(0, (nPT - 1) * iColsPerPT).Value
          xMax = Range("L12").Offset(0, (nPT - 1) * iColsPerPT).Value
@@ -845,10 +859,12 @@ Function GetVariables(Optional strAutomate As Variant = "Manual") As Boolean
    Dim rngHeaders As Range
    Dim strMsg As String
    Dim strMsgTitle As String
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
+   If gcbDebug Then Debug.Print "GetVariables1", Application.Calculation, lngCalcSetting, gbSuspended, bLocalSuspend
    If Not gbSuspended Then Call SuspendStart
+   If gcbDebug Then Debug.Print "GetVariables2", Application.Calculation, lngCalcSetting, gbSuspended, bLocalSuspend
 
    strCurrentSheet = ActiveSheet.Name
    Worksheets("Data").Activate
@@ -903,8 +919,10 @@ Function GetVariables(Optional strAutomate As Variant = "Manual") As Boolean
     
 ProcExit:
    Application.Calculate
+   If gcbDebug Then Debug.Print "GetVariables3", Application.Calculation, lngCalcSetting, gbSuspended, bLocalSuspend
    'Application.Calculation = lngCalcSetting
-   '    If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
+       If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
+   If gcbDebug Then Debug.Print "GetVariables4", Application.Calculation, lngCalcSetting, gbSuspended, bLocalSuspend
 
    Exit Function
 
@@ -941,9 +959,9 @@ Sub MVpivotsPrep(strBasePost As String, strWSname)
     
 '   Dim strWSname As String
 '   Dim strPgFld As String
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    Dim rng As Range
-   Dim rngComboCats As Range
+'   Dim rngComboCats As Range
    Dim chtObj As ChartObject
    Dim iSeries As Integer
    Dim wsName As Name
@@ -970,12 +988,13 @@ Sub MVpivotsPrep(strBasePost As String, strWSname)
    ActiveSheet.Name = strWSname
    ActiveSheet.Rows("1:15").RowHeight = 15
     
-   '    'strMV_DaytypeOrOccupancy holds either "Dtyp" (or its parent), "Occ", or "Hour" to define the PageField to vary in the PivotTables
+   '    'strMV_DaytypeOrOccupancy holds either "Dtyp" (or its parent) or "Occ" to define the PageField to vary in the PivotTables
    '    'strMV_DaytypeOrOccupancy is set by the response to UserFormDaytypeOrOccupancy
    '    'strPgFld = strMV_DaytypeOrOccupancy
    Call ModelCategoryField(strPgFld)
 
    On Error Resume Next
+   Call IncorporateNewData
    nPivots = Worksheets("pt1").PivotTables(1).PivotFields(strPgFld).PivotItems.Count
    On Error GoTo ErrorHandler
     
@@ -986,7 +1005,7 @@ ProcExit:
    On Error Resume Next
    '    Application.ScreenUpdating = True
    Set rng = Nothing
-   Set rngComboCats = Nothing
+'   Set rngComboCats = Nothing
    Set chtObj = Nothing
    
    '   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
@@ -1000,7 +1019,7 @@ ErrorHandler:
 End Sub    'Regressions
 
 Sub ModelCategoryField(strPgFld As String)
-   'strMV_DaytypeOrOccupancy holds either "Dtype", "Occ", or "Hour" to define the PageField to vary in the PivotTables
+   'strMV_DaytypeOrOccupancy holds either "Dtype" or "Occ" to define the PageField to vary in the PivotTables
    'strMV_DaytypeOrOccupancy is set by the response to UserFormDaytypeOrOccupancy
    'strPgFld = strMV_DaytypeOrOccupancy
    'Changed the above line when shortening the values of strMV_DaytypeOrOccupancy to keep formulas within the 1024 character limit for Excel 2003
@@ -1009,53 +1028,21 @@ Sub ModelCategoryField(strPgFld As String)
    Dim rngComboCats As Range
    
    strPgFld = "ComboCats"
-   Set rng = Worksheets("Data").Range(Worksheets("Data").Range("C6"), Worksheets("Data").Range("C6").End(xlToRight))
-   Set rngComboCats = rng.Find("ComboCats")
-    
-   'Note: .PivotFields("Weekday").ParentField.name="Daytypes2" when it has been defined by daytyping
-   If rngComboCats Is Nothing Then
+   With Worksheets("Data")
+        Set rng = .Range(.Range("C6"), .Range("C6").End(xlToRight))
+        Set rngComboCats = rng.Find("ComboCats")
+        If rngComboCats Is Nothing Then .Range("C6").End(xlToRight).Offset(0, 1).Value = "ComboCats"
+        Set rng = .Range(.Range("C6"), .Range("C6").End(xlToRight))
+   End With
+   
+   If Len(rngComboCats.Offset(1, 0)) < 2 Or strMV_DaytypeOrOccupancy <> "Occ" Then
       strPgFld = "Daytype"
       If strMV_DaytypeOrOccupancy = "Occ" Then
          strPgFld = "Occupancy"
-      Else
-         If strMV_DaytypeOrOccupancy = "Hour" Then
-            strPgFld = "Hour"
-         End If
       End If
    End If
    Set rng = Nothing
    Set rngComboCats = Nothing
-End Sub
-Sub ModelCategoryFieldBAK(strPgFld As String)
-    'strMV_DaytypeOrOccupancy holds either "Dtyp" (or its parent), "Occ", or "Hour" to define the PageField to vary in the PivotTables
-    'strMV_DaytypeOrOccupancy is set by the response to UserFormDaytypeOrOccupancy
-    'strPgFld = strMV_DaytypeOrOccupancy
-    'Changed the above line when shortening the values of strMV_DaytypeOrOccupancy to keep formulas within the 1024 character limit for Excel 2003
-    
-   Dim rng As Range
-   Dim rngComboCats As Range
-   
-    strPgFld = "ComboCats"
-    Set rng = Worksheets("Data").Range(Worksheets("Data").Range("C6"), Worksheets("Data").Range("C6").End(xlToRight))
-    Set rngComboCats = rng.Find("ComboCats")
-    
-    'Note: .PivotFields("Weekday").ParentField.name="Daytypes2" when it has been defined by daytyping
-    If rngComboCats Is Nothing Then
-        strPgFld = "Daytype"
-        If strMV_DaytypeOrOccupancy = "Dtyps2" Then
-            strPgFld = "Daytypes2"
-        Else
-            If strMV_DaytypeOrOccupancy = "Occ" Then
-                strPgFld = "Occupancy"
-            Else
-                If strMV_DaytypeOrOccupancy = "Hour" Then
-                    strPgFld = "Hour"
-                End If
-            End If
-        End If
-    End If
-    Set rng = Nothing
-    Set rngComboCats = Nothing
 End Sub
 
 Sub MVpivots(strWS As String)
@@ -1122,7 +1109,7 @@ On Error GoTo ErrorHandler
             .PivotFields(strPgFld).Orientation = xlPageField
             wksModel.PivotTables("ptECAM" & iPT).PivotFields(strPgFld).CurrentPage = wksModel.PivotTables("ptECAM" & iPT).PivotFields(strPgFld).PivotItems(iPT).Value
             On Error Resume Next
-            If strPgFld = "Daytypes2" Then
+            If strPgFld = "Daytypes2" Or strNrmlzBillingData = "NrmlzBillingData" Then
                 .PivotFields("Occupancy").ClearAllFilters
                 .PivotFields("Occupancy").Orientation = xlHidden
                 .PivotFields("Weekday").ClearAllFilters
@@ -1172,55 +1159,6 @@ ErrorHandler:
     Resume
     
 End Sub    'MVpivots
-
-Sub SetPrePostPageFieldBAK(strBasePost As String, strWS As String)
-    Dim rngPT As Range
-    Dim iPTitem As Integer
-    Dim strPTfirstCell As String
-    
-    Worksheets(strWS).Activate
-    strPTfirstCell = "B" & iRowMandVPT
-    
-    For iPT = 1 To ActiveSheet.PivotTables.Count
-        Set rngPT = Worksheets(strWS).Range(strPTfirstCell).Offset(0, iColsPerPT * (iPT - 1))
-        
-        With rngPT.PivotTable
-            With .PivotFields("DateRng")
-                .Orientation = xlPageField
-                For iPTitem = 1 To .PivotItems.Count
-                    If Left(.PivotItems(iPTitem).Name, 4) = "Base" Or Left(.PivotItems(iPTitem).Name, 4) = "Befo" Then .PivotItems(iPTitem).Position = 1
-                    If Left(.PivotItems(iPTitem).Name, 4) = "Duri" Then .PivotItems(iPTitem).Position = 2
-                    If Left(.PivotItems(iPTitem).Name, 4) = "Post" Or Left(.PivotItems(iPTitem).Name, 4) = "Afte" Then
-                        If .PivotItems.Count >= 3 Then
-                            .PivotItems(iPTitem).Position = 3
-                        Else
-                            .PivotItems(iPTitem).Position = 2
-                        End If
-                    End If
-                Next iPTitem
-'                If strBasePost = "Base" Then
-'                    .CurrentPage = .PivotItems(1).Name
-'                Else
-'                    On Error Resume Next
-'                    .CurrentPage = .PivotItems(2).Name
-'                    .CurrentPage = .PivotItems(3).Name
-'                    On Error GoTo 0
-'                End If
-                    On Error Resume Next
-                If strBasePost = "Base" Then
-                  .CurrentPage = "(All)"
-                    .CurrentPage = "Baseline"
-                Else
-                    On Error Resume Next
-                  .CurrentPage = "(All)"
-                  .CurrentPage = "Post Period"
-                End If
-                    On Error GoTo 0
-            End With
-        End With
-    Next iPT
-    Set rngPT = Nothing
-End Sub 'SetPrePostPageFieldBAK
 
 Sub SetPrePostPageField(strBasePost As String, strWS As String)
    Dim rngPT As Range
@@ -1342,34 +1280,18 @@ Sub NoBlanksInFirstDataField()
     Set rngEmpty = Nothing
 End Sub 'NoBlanksInFirstDataField
 
-Sub ptPageFieldsMV(pt As PivotTable)
+Sub ptPageFieldsMV(Pt As PivotTable)
     Dim strStatusMsg As String
     Dim strPgFld2 As String
 
 '    Application.ScreenUpdating = False
     On Error Resume Next
 
-    With pt
+    With Pt
         With .PivotFields("DateRng")
             If .Orientation = xlHidden Then .Orientation = xlPageField
         End With
         .PivotFields("DateTime").AutoSort xlDescending, "DateTime"
-    
-        If strMV_DaytypeOrOccupancy = "Hour" Then
-            If boolPvtFldExists("Daytypes2") = "True" Then
-                strPgFld2 = "Daytypes2"
-            Else
-                strPgFld2 = "Daytype"
-            End If
-
-            With .PivotFields(strPgFld2)
-    '           .Visible = True
-                If .Orientation = xlHidden Then
-                    .Orientation = xlPageField
-                    .CurrentPage = strDaytype
-                End If
-            End With
-        End If
     End With
             
     On Error GoTo 0
@@ -1384,7 +1306,7 @@ Sub AddRegressionDataToScatter()
    Dim iSeries As Integer
    Dim seriesName As String
    Dim seriesValues As String
-   Dim seriesXValues As String
+   Dim seriesXvalues As String
     
    '    Application.ScreenUpdating = False
     
@@ -1410,11 +1332,11 @@ Sub AddRegressionDataToScatter()
          '            seriesValues = Range(rng.Offset(1, 1), rng.Offset(3, 1)).Address
          '            seriesXValues = Range(rng.Offset(1, 0), rng.Offset(3, 0)).Address
          seriesValues = Range(rng.Offset(1, 1), rng.Offset(4, 1)).Address(ReferenceStyle:=xlR1C1)
-         seriesXValues = Range(rng.Offset(1, 0), rng.Offset(4, 0)).Address(ReferenceStyle:=xlR1C1)
+         seriesXvalues = Range(rng.Offset(1, 0), rng.Offset(4, 0)).Address(ReferenceStyle:=xlR1C1)
             
          With .SeriesCollection(iSeries)
             .Values = "=" & WS.Name & "!" & seriesValues
-            .XValues = "=" & WS.Name & "!" & seriesXValues
+            .XValues = "=" & WS.Name & "!" & seriesXvalues
             .Name = "=" & WS.Name & "!" & seriesName
             .MarkerStyle = -4142
             .Border.Weight = xlThin

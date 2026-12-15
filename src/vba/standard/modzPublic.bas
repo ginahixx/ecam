@@ -93,9 +93,20 @@ Public rngResidsNorm() As Range
 Public rngResidsStd() As Range
 Public rngUncertIntervals() As Range
 
+Public rngModelAdj() As Range
+Public rngResidsAdj() As Range
+
+Public strMV_FormulasToValues As String
+
 Public RefreshTables As Boolean 'Used by data refresh
 
 'Public variables added for Automation
 Public strAutomate As String
 Public strSourceDataFileName As String
+Public strSourceCSVfileName As String
+
+'Public variable to allow use of baseline trend in prediction of savings
+Public boolTrend As Boolean
+Public boolEVOmodelsOnly As Boolean
+
 

@@ -104,7 +104,7 @@ Sub CheckWthrCoverage(strPeriod As String)
    'gh 10/2/15 added error handling and suspend
    On Error GoTo ErrorHandler
    Const csProc As String = "CreateLoadDuration"
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
    Dim cel As Range
    Dim strTitle1 As String
    Dim strTitle2 As String
@@ -121,7 +121,7 @@ Sub CheckWthrCoverage(strPeriod As String)
    Dim rngBins As Range
 '   Dim rngHours As Range
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
 
    If SheetExists("pt1") = True Then gbIsECAM = True
@@ -319,7 +319,7 @@ ProcExit:
    Set rngData = Nothing
    Set rngHours = Nothing
    Set rng1degBin = Nothing
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
 
 ErrorHandler:

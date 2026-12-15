@@ -1,10 +1,10 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} UserFormResampling2 
    Caption         =   "Data Resampling"
-   ClientHeight    =   10290
+   ClientHeight    =   10275
    ClientLeft      =   42
    ClientTop       =   378
-   ClientWidth     =   16366
+   ClientWidth     =   16324
    OleObjectBlob   =   "UserFormResampling2.frx":0000
    ShowModal       =   0   'False
    StartUpPosition =   1  'CenterOwner
@@ -18,7 +18,6 @@ Option Explicit
 Dim iCount As Integer
 Dim cel As Range
 Dim rngTimeStamps As Range
-
 
 'Private Sub AverageButton_Click()
 ''gh October 2015 added array handling of selection choices
@@ -73,10 +72,15 @@ On Error GoTo ErrorHandler
 
 Dim boolUnique As Boolean
 Dim strMsg As String
-    dblIntervalToFill = TextBox1.Value / 60 / 24 + 0.00004  'Units are days
-    dblIntervalToFillCOV = TextBox3.Value / 24 + 0.00004  'Units are days
-    dblIntervalResample = TextBox2.Value / 60 / 24   'Units are days
-    lngRowsResample = Int((dblTimeStampMax - dblTimeStampMin) / dblIntervalResample)
+    dblIntervalToFill = TextBox1.Value / 60 / 24 + 0.00004  'Units of dblIntervalToFill are days
+    dblIntervalToFillCOV = TextBox3.Value / 24 + 0.00004  'Units of dblIntervalToFillCOV are days
+    dblIntervalResample = TextBox2.Value / 60 / 24   'Units of dblIntervalResample are days
+    lngRowsResample = Int((dblTimeStampMax + dblDataInterval + 0.00004 - dblTimeStampMin) / dblIntervalResample)
+    
+'   There is an issue with upsampling if dblIntervalToFill is less than dblInterval Resample
+    If dblIntervalToFill < dblIntervalResample Then
+        dblIntervalToFill = dblIntervalResample
+    End If
     
 '    ActiveWorkbook.Names.Add Name:="IntervalToFill", RefersTo:=dblIntervalToFill
 '    ActiveWorkbook.Names.Add Name:="IntervalToFillCOV", RefersTo:=dblIntervalToFillCOV
@@ -87,17 +91,8 @@ Dim strMsg As String
 'UserFormResampling2.Hide   '***** This has been here and likely needs to stay
 Unload UserFormResampling2   '***** Try this instead of Hide
 
-'    boolUnique = UniquenessCheck
-'If boolUnique = True Then
-    Call UpdateRanges
-    Call Resample
-'Else
-'    strMsg = ""
-'    strMsg = "The name (header) for each timestamp field must be unique."
-'    strMsg = strMsg & vbCrLf & "Please rename the timestamp headers so each header has a unique name."
-'    MsgBox strMsg, , "Timestamp Names Repeated"
-'    gbCancel = True
-'End If
+Call UpdateRanges
+Call Resample
     
 ProcExit:
     On Error Resume Next
@@ -353,8 +348,6 @@ ErrorHandler:
     Resume ProcExit
     Resume
 End Sub
-
-
 
 Private Sub TimestampsButton_Click()
     For iCount = 0 To ListBox1.ListCount - 1
@@ -628,7 +621,6 @@ On Error GoTo ErrorHandler
     
     Dim strFieldType As String
     Dim strTimeStampType As String
-'    Dim strDataType As String
     Dim strResampleMethod As String
     Dim intTimeGapFill As Integer
     
@@ -667,6 +659,7 @@ On Error GoTo ErrorHandler
     iDateTimeHdrs = 0
     dblTimeStampMin = 60000
     dblTimeStampMax = 0
+    dblDataInterval = 60000
     For Each cel In rngDataHeaders.Cells
         If IsDateTime(cel.Offset(1, 0)) = True Then
             iDateTimeHdrs = iDateTimeHdrs + 1
@@ -678,6 +671,10 @@ On Error GoTo ErrorHandler
             If Application.WorksheetFunction.Max(rngTimeStamps) > dblTimeStampMax Then
                 dblTimeStampMax = Application.WorksheetFunction.Max(rngTimeStamps)
             End If
+            
+            Worksheets("wsPtsList").Range("A1").FormulaArray = "=ABS(MODE('" & rngTimeStamps.Parent.Name & "'!" & rngTimeStamps.Cells(2, 1).Address & ":" & rngTimeStamps.Cells(rngTimeStamps.Cells.Count + 1, 1).Address & "-" & "'" & rngTimeStamps.Parent.Name & "'!" & rngTimeStamps.Cells(1, 1).Address & ":" & rngTimeStamps.Cells(rngTimeStamps.Cells.Count, 1).Address & "))"
+            If Worksheets("wsPtsList").Range("A1").Value < dblDataInterval Then dblDataInterval = Worksheets("wsPtsList").Range("A1").Value
+            Worksheets("wsPtsList").Range("A1").Clear
         End If
     Next cel
 '    ActiveWorkbook.Names.Add Name:="DateTimeFirst", RefersTo:=dblTimeStampMin

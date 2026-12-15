@@ -26,7 +26,7 @@ Sub SEMtextWorksheets()
     If Not SheetExists("Lists") Then
         ThisWorkbook.Worksheets("Lists").Copy Before:=Worksheets(1)
         With Worksheets("Lists")
-            .Range("P18:AB34").Delete shift:=xlUp
+            .Range("P18:AB34").Delete Shift:=xlUp
             .Visible = xlVeryHidden
         End With
     End If
@@ -315,7 +315,7 @@ On Error GoTo ErrorHandler
    Dim strSheetName As String
    Dim seriesName As String
    Dim seriesValues As String
-   Dim seriesXValues As String
+   Dim seriesXvalues As String
    Dim iptName As Integer
    Dim iRow As Integer
    
@@ -344,10 +344,10 @@ On Error GoTo ErrorHandler
    With ActiveSheet.ChartObjects(1).Chart
       .SeriesCollection.NewSeries
       seriesValues = "'" & strSheetName & "'!pt" & iptName & "Field05" 'Field08 for monthly
-      seriesXValues = "'" & strSheetName & "'!pt" & iptName & "Field0Category"
+      seriesXvalues = "'" & strSheetName & "'!pt" & iptName & "Field0Category"
       With .SeriesCollection(5)
          .Values = "=" & seriesValues
-         .XValues = "=" & seriesXValues
+         .XValues = "=" & seriesXvalues
          .Name = "=""CUSUM"""
       End With
         

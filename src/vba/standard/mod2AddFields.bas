@@ -45,7 +45,7 @@ Sub AddFields(Optional strAutomate As Variant = "Manual")
    ActiveWorkbook.Names("MonthArray").Visible = False
    ActiveWorkbook.Names("WeekdayArray").Visible = False
     
-   Columns("D:U").Insert shift:=xlToRight
+   Columns("D:U").Insert Shift:=xlToRight
    ActiveWorkbook.Names.Add Name:="Time", RefersToR1C1:="=Data!RC10"
 
    With WS
@@ -124,7 +124,7 @@ Sub AddFields(Optional strAutomate As Variant = "Manual")
    Set rngErr = Nothing
 
    '    Application.ScreenUpdating = True
-End Sub
+End Sub 'AddFields
 
 Sub TestAddNewRecords()
    iRowsVer = 900000
@@ -152,14 +152,15 @@ Sub AddNewRecords()
       rng.Offset(0, -1).FormulaR1C1 = "=MROUND(RC[+1],dblInterval)"
       Application.Calculate
       rng.Formula = rng.Offset(0, -1).Value
-         rng.Offset(0, -1).Clear
+      rng.Offset(0, -1).Clear
         
-      'Determine if timestamps are beginning or end of interval
-      strDateTimeRecord = IntervalBeginning
+    'Determine if timestamps are beginning or end of interval
+      strDateTimeRecord = "IntervalBeginning"
       Range("C2").FormulaArray = "=SUM(IF(INT(OFFSET(R7C3,0,0,R1C3,1))= INT(R7C3)+0,1,0))"
       Range("C3").FormulaArray = "=SUM(IF(INT(OFFSET(R7C3,0,0,R1C3,1))= INT(R7C3)+1,1,0))"
-      If Range("C2").Value <> Range("C3").Value And Range("B2").Value < 0.5 Then
-         strDateTimeRecord = IntervalEnding
+      If Range("C2").Value <> Range("C3").Value And Range("B1").Value < 0.5 And boolEVOmodelsOnly <> True Then
+'      If Range("C2").Value <> Range("C3").Value And Range("B2").Value < 0.5 Then
+         strDateTimeRecord = "IntervalEnding"
          rng.Offset(0, -1).FormulaR1C1 = "=IF((RC[+1]-INT(RC[+1]))>.00001,RC[+1],RC[+1]-.00001)"
          rng.Formula = rng.Offset(0, -1).Value
          rng.Offset(0, -1).Clear
@@ -167,9 +168,9 @@ Sub AddNewRecords()
       Else
          rng.Offset(0, 5).FormulaR1C1 = "=HOUR(MROUND(RC3,dblInterval))"
       End If
-         rng.Offset(0, 5).FormulaR1C1 = rng.Offset(0, 5).Value
-         Range("B1:C3").Clear
-         ActiveSheet.Names("dblInterval").Delete
+      rng.Offset(0, 5).FormulaR1C1 = rng.Offset(0, 5).Value
+      Range("B1:C3").Clear
+      ActiveSheet.Names("dblInterval").Delete
    Else
       rng.Offset(0, 5).FormulaR1C1 = Hour(RC3)
    End If
@@ -212,7 +213,7 @@ Sub AddNewRecords()
       .NumberFormat = "m/d/yy  h AM/PM"
    End With
         
-End Sub
+End Sub 'AddNewRecords
 Sub ChgHolidays()
     Worksheets(gsHolidaySheetName).Visible = True
 End Sub
@@ -221,6 +222,7 @@ Sub BinTemps(Optional strAutomate As Variant = "Manual")
    Dim wb As Workbook
    Dim WS As Worksheet
    Dim rng As Range
+   Dim rngTemps As Range
    Dim iColOffset As Integer
 
    iRowsVer = 65528
@@ -248,6 +250,7 @@ Sub BinTemps(Optional strAutomate As Variant = "Manual")
          End If
       Else
          Set rngTemps = wbUserDataBook.Worksheets("Resample").Range("B5")
+         strTempsAvail = "Yes"
       End If
    Else
       If strAutomate <> "Automate" Then
@@ -284,7 +287,7 @@ Sub BinTemps(Optional strAutomate As Variant = "Manual")
    Set rng = Nothing
    Set rngTemps = Nothing
 
-End Sub
+End Sub 'BinTemps
 
 Sub AddBinTemps()
 '   This sub is used to add temperature data after the other point data has been selected and the other fields added.
@@ -296,9 +299,9 @@ On Error GoTo ErrorHandler
     Dim rng As Range
     Dim rng2 As Range
     Dim iColOffset As Integer
-    Dim blocalsuspend As Boolean
+    Dim bLocalSuspend As Boolean
 
-    blocalsuspend = Not gbSuspended
+    bLocalSuspend = Not gbSuspended
     If Not gbSuspended Then Call SuspendStart
 
     If Not IsEcamWkb Then
@@ -356,8 +359,9 @@ ProcExit:
 
     Set WS = Nothing
     Set rng = Nothing
+    Set rng2 = Nothing
     Set rngTemps = Nothing
-    If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+    If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
     Exit Sub
 
 ErrorHandler:
@@ -370,7 +374,7 @@ ErrorHandler:
 '    End If
     Resume ProcExit
     Resume
-End Sub
+End Sub 'AddBinTemps
 
 Sub TimeIntervals()
     Dim WS As Worksheet
@@ -398,13 +402,16 @@ Sub TimeIntervals()
         Range(Range("C6").End(xlToRight).Offset(1, 0), Range("C6").End(xlToRight).Offset(iRows - 1, 0)).FormulaR1C1 = "=RC[-1]*24"
         Range(Range("C6").End(xlToRight).Offset(1, -1), Range("C6").End(xlToRight).Offset(iRows - 1, 0)).Formula _
                 = Range(Range("C6").End(xlToRight).Offset(1, -1), Range("C6").End(xlToRight).Offset(iRows - 1, 0)).Value
+                
     End With
 
-End Sub
+End Sub 'TimeIntervals
 
 Sub AddOccupancyValuePoint()
     Dim WS As Worksheet
     Dim iRows As Long
+    Dim rng As Range
+    Dim rngFound As Range
 
     iRowsVer = 65528
     If Val(Application.Version) >= 12 Then
@@ -414,12 +421,19 @@ Sub AddOccupancyValuePoint()
     Set WS = Worksheets("Data")
 
     With WS
-        iRows = Range(Range("C6"), Range("C" & iRowsVer).End(xlUp)).Rows.Count
-        .Range("C6").End(xlToRight).Offset(0, 1).Value = "OccupancyValue"
-        With .Range(.Range("C6").End(xlToRight).Offset(1, 0), .Range("C6").End(xlToRight).Offset(iRows - 1, 0))
-            .FormulaR1C1 = "=IF(RC16=""Occ"",2.5,IF(RC16=""Startup"",1.5,IF(RC16=""Shutdown"",1.5,0.5)))"
-            .Formula = .Value
-        End With
+        Set rng = WS.Range(WS.Range("C6"), WS.Range("C6").End(xlToRight))
+        Set rngFound = rng.Find("OccupancyValue")
+        If Not rngFound Is Nothing Then
+            iRows = .Range(.Range("C6"), .Range("C" & iRowsVer).End(xlUp)).Rows.Count
+            With .Range(rngFound.Offset(1, 0), rngFound.Offset(iRows - 1, 0))
+                .FormulaR1C1 = "=IF(RC16=""Occ"",2.5,IF(RC16=""Startup"",1.5,IF(RC16=""Shutdown"",1.5,0.5)))"
+                .Formula = .Value
+            End With
+        Else
+            MsgBox "OccupancyValue column is missing. Occupancy values will not be input.  This should only affect the chart to Check Input Schedule.", , "No Occupancy Value column"
+        End If
     End With
 
-End Sub
+    Set rng = Nothing
+    Set rngFound = Nothing
+End Sub 'AddOccupancyValuePoint

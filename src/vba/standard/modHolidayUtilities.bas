@@ -363,7 +363,6 @@ Private Function Easter(Yr As Integer) As Date
   ' Date of Easter for any year
   ' Algorithm from Knuth, The Art of Computer Programming
 
-
   Dim Century As Integer
   Dim Sunday As Integer
   Dim Epact As Integer
@@ -563,13 +562,9 @@ End Function
 
 Public Sub AcceptHoliday()
     
-    
     Call UpdateHolidays
     On Error Resume Next
     Application.DisplayAlerts = False
     Sheets(mgsTempHolidaySheet).Delete
     Application.DisplayAlerts = True
-
-
-
 End Sub

@@ -37,9 +37,9 @@ Sub CreatePrePostDates(Optional strAutomate As Variant = "Manual")
    Dim dblMax As Double
    Dim rngDates As Range
    Dim iLastRow As Long
-   Dim blocalsuspend As Boolean
+   Dim bLocalSuspend As Boolean
 
-   blocalsuspend = Not gbSuspended
+   bLocalSuspend = Not gbSuspended
    If Not gbSuspended Then Call SuspendStart
     
    If NameExists("rngOrigHeaders") Then
@@ -151,7 +151,7 @@ ProcExit:
    Set rng = Nothing
    Set rngDates = Nothing
 
-   If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+   If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
    Exit Sub
 
 ErrorHandler:

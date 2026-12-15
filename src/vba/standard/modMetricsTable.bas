@@ -190,7 +190,7 @@ Sub ChartMetricsSF()
         .ChartType = xlColumnStacked
         .SetSourceData source:=WS.Range(WS.Range("C26:J26"), WS.Range("C26").End(xlDown)), _
                        PlotBy:=xlRows
-        .location where:=xlLocationAsObject, Name:="MetricsPerSF"
+        .Location where:=xlLocationAsObject, Name:="MetricsPerSF"
     End With
 
     With ActiveSheet.ChartObjects(1)
@@ -291,7 +291,7 @@ Sub SelectionFilters()
 End Sub
 
 Sub ListPageFields()
-    Dim pt As PivotTable
+    Dim Pt As PivotTable
     Dim iPitem As Integer
     Dim iPfield As Integer
     Dim WS As Worksheet
@@ -309,7 +309,7 @@ Sub ListPageFields()
     Worksheets.Add
     ActiveSheet.Name = "shPageFields"
     Set WS = Worksheets("shPageFields")
-    Set pt = Worksheets("pt1").PivotTables(1)
+    Set Pt = Worksheets("pt1").PivotTables(1)
 
     With WS
         .Range("A1").Formula = "Year"
@@ -326,58 +326,58 @@ Sub ListPageFields()
         .Range("A2:K2").Value = "(All)"
     End With
 
-    With pt.PivotFields("Year")
+    With Pt.PivotFields("Year")
         For iPitem = 1 To .PivotItems.Count
             WS.Range("A1").Offset(iPitem + 1) = .PivotItems(iPitem)
         Next iPitem
     End With
-    With pt.PivotFields("Month")
+    With Pt.PivotFields("Month")
         For iPitem = 1 To .PivotItems.Count
             WS.Range("B1").Offset(iPitem + 1) = .PivotItems(iPitem)
         Next iPitem
     End With
-    With pt.PivotFields("MonthYr")
+    With Pt.PivotFields("MonthYr")
         For iPitem = 1 To .PivotItems.Count
             WS.Range("C1").Offset(iPitem + 1) = .PivotItems(iPitem)
         Next iPitem
     End With
-    With pt.PivotFields("Day")
+    With Pt.PivotFields("Day")
         For iPitem = 1 To .PivotItems.Count
             WS.Range("D1").Offset(iPitem + 1) = .PivotItems(iPitem)
         Next iPitem
     End With
-    With pt.PivotFields("Hour")
+    With Pt.PivotFields("Hour")
         For iPitem = 1 To .PivotItems.Count
             WS.Range("E1").Offset(iPitem + 1) = .PivotItems(iPitem)
         Next iPitem
     End With
-    With pt.PivotFields("Daytype")
+    With Pt.PivotFields("Daytype")
         For iPitem = 1 To .PivotItems.Count
             WS.Range("F1").Offset(iPitem + 1) = .PivotItems(iPitem)
         Next iPitem
     End With
-    With pt.PivotFields("Weekday")
+    With Pt.PivotFields("Weekday")
         For iPitem = 1 To .PivotItems.Count
             WS.Range("G1").Offset(iPitem + 1) = .PivotItems(iPitem)
         Next iPitem
     End With
-    With pt.PivotFields("Occupancy")
+    With Pt.PivotFields("Occupancy")
         For iPitem = 1 To .PivotItems.Count
             WS.Range("H1").Offset(iPitem + 1) = .PivotItems(iPitem)
         Next iPitem
     End With
-    With pt.PivotFields("Holiday")
+    With Pt.PivotFields("Holiday")
         For iPitem = 1 To .PivotItems.Count
             WS.Range("I1").Offset(iPitem + 1) = .PivotItems(iPitem)
         Next iPitem
     End With
 
-    With pt.PivotFields("5degBin")
+    With Pt.PivotFields("5degBin")
         For iPitem = 1 To .PivotItems.Count
             WS.Range("J1").Offset(iPitem + 1) = .PivotItems(iPitem)
         Next iPitem
     End With
-    With pt.PivotFields("1degBin")
+    With Pt.PivotFields("1degBin")
         For iPitem = 1 To .PivotItems.Count
             WS.Range("K1").Offset(iPitem + 1) = .PivotItems(iPitem)
         Next iPitem

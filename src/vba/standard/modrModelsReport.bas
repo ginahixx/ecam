@@ -38,7 +38,7 @@ Sub TransposeRng()
 End Sub
 
 Sub SaveModelsAndSavings()
-   Dim strMV_DaytypeOrOccupancy As String
+'   Dim strMV_DaytypeOrOccupancy As String
    Dim strWSbase As String
    Dim strWSbaseSumry As String
    Dim strWSpost As String
@@ -162,7 +162,8 @@ Sub SaveModelsAndSavings()
             End If
          End If
       End If
-      strWthrSiteTMY = Worksheets(strTMY3sht).Range("D4")
+      strWthrSiteTMY = ""
+      If SheetExists(strTMY3sht) Then strWthrSiteTMY = Worksheets(strTMY3sht).Range("D4")
    End If
 
 
@@ -243,6 +244,7 @@ Sub SaveModelsAndSavings()
    Range("C2").Select
    Call FormatModelsAndSavings
    Call CondlFormat
+   Call TabColorsMandV
    Call OrderMandVsheets
    
    Application.ScreenUpdating = True
@@ -401,6 +403,14 @@ Sub TabColorsMandV()
          With ActiveSheet.Tab
             .ThemeColor = xlThemeColorAccent1
             .TintAndShade = 0.55
+         End With
+      Case "MVreport"
+         With ActiveSheet.Tab
+            .Color = RGB(13, 97, 40)
+         End With
+      Case "PerfTrac"
+         With ActiveSheet.Tab
+            .Color = RGB(13, 97, 40)
          End With
    End Select
 

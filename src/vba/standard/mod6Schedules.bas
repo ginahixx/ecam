@@ -21,7 +21,7 @@ Sub CreateSchedules()
 'gh 10/7/15 added error handler and suspend
 On Error GoTo ErrorHandler
     Const csProc As String = "CreateSchedules"
-    Dim blocalsuspend As Boolean
+    Dim bLocalSuspend As Boolean
     Dim WS As Worksheet
     Dim rng As Range
     Dim strFormula As String
@@ -29,7 +29,7 @@ On Error GoTo ErrorHandler
     Dim strStopTime As String
     Dim rngFound As Range
 
-    blocalsuspend = Not gbSuspended
+    bLocalSuspend = Not gbSuspended
     If Not gbSuspended Then Call SuspendStart
     
     If NameExists("rngOrigHeaders") Then
@@ -120,9 +120,9 @@ On Error GoTo ErrorHandler
             rng.Offset(0, 13).Formula = rng.Offset(0, 13).Value
 
             ''''' ***Added for Schedule Chart
-            Set rng = WS.Range(WS.Range("C6"), WS.Range("C6").End(xlToRight))
-            Set rngFound = rng.Find("OccupancyValue")
-            If Not rngFound Is Nothing Then rngFound.EntireColumn.Delete
+'            Set rng = WS.Range(WS.Range("C6"), WS.Range("C6").End(xlToRight))
+'            Set rngFound = rng.Find("OccupancyValue")
+'            If Not rngFound Is Nothing Then rngFound.EntireColumn.Delete
             Call AddOccupancyValuePoint
             Call AddNewData
             ''''' ***End of added for Schedule Chart
@@ -138,7 +138,7 @@ On Error GoTo ErrorHandler
 
 ProcExit:
     On Error Resume Next
-    If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+    If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
 
     Exit Sub
 

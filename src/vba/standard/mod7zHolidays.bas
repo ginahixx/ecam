@@ -47,21 +47,21 @@ On Error GoTo ErrorHandler
    'Update Data sheet
     Set rng = Worksheets(gcsData).Range(Worksheets(gcsData).Range("C7"), Worksheets(gcsData).Range("C" & iRowsVer).End(xlUp))
     Set rngHdr = Worksheets(gcsData).Range(Worksheets(gcsData).Range("C6"), Worksheets(gcsData).Range("IV6").End(xlToLeft))
-    iColDate = rngHdr.Find("Date", LookIn:=xlValues, LookAt:=xlPart).Column
-    iColWkDayNum = rngHdr.Find("WeekdayNum", LookIn:=xlValues, LookAt:=xlPart).Column
-    iColHoliday = rngHdr.Find("Holiday", LookIn:=xlValues, LookAt:=xlPart).Column
+    iColDate = rngHdr.Find("Date", LookIn:=xlValues, lookat:=xlPart).Column
+    iColWkDayNum = rngHdr.Find("WeekdayNum", LookIn:=xlValues, lookat:=xlPart).Column
+    iColHoliday = rngHdr.Find("Holiday", LookIn:=xlValues, lookat:=xlPart).Column
     '       Add Holiday field
     iColField = iColHoliday
     rng.Offset(0, iColField - rng.Column).FormulaR1C1 = "=IF(ISERROR(MATCH(RC[" & iColDate - iColField & "]," & gsHolidayRange & ",0)),""No"",""Yes"")"
     rng.Offset(0, iColField - rng.Column).Formula = rng.Offset(0, iColField - rng.Column).Value
     '       Add Weekday field
     sColName = "Weekday"
-    iColField = rngHdr.Find(sColName, LookIn:=xlValues, LookAt:=xlWhole).Column
+    iColField = rngHdr.Find(sColName, LookIn:=xlValues, lookat:=xlWhole).Column
     rng.Offset(0, iColField - rng.Column).FormulaR1C1 = "=if(RC[" & iColHoliday - iColField & "]=""Yes"",""Holiday"",VLOOKUP(RC[" & iColWkDayNum - iColField & "],WeekdayArray,2,FALSE))"
     rng.Offset(0, iColField - rng.Column).Formula = rng.Offset(0, iColField - rng.Column).Value
     '       Add Daytype field
     sColName = "Daytype"
-    iColField = rngHdr.Find(sColName, LookIn:=xlValues, LookAt:=xlPart).Column
+    iColField = rngHdr.Find(sColName, LookIn:=xlValues, lookat:=xlPart).Column
     rng.Offset(0, iColField - rng.Column).FormulaR1C1 = "=if(RC[" & iColHoliday - iColField & "]=""Yes"",""Holiday"",IF(RC[" _
             & iColWkDayNum - iColField & "]<6,""Weekday"",IF(RC[-2]=6,""Saturday"",""Sunday"")))"
     rng.Offset(0, iColField - rng.Column).Formula = rng.Offset(0, iColField - rng.Column).Value

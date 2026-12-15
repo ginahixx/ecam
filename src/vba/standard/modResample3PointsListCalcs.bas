@@ -45,7 +45,7 @@ Sub IntervalOrCOV2()
     With WSdata
         Set rngPointsList = Worksheets("wsPtsList").Range(Worksheets("wsPtsList").Range("D6"), Worksheets("wsPtsList").Range("D1000").End(xlUp))
             For Each cel In rngPointsList
-                Set celFound = rngDataHeaders.Find(cel.Value, LookIn:=xlValues, LookAt:=xlWhole)
+                Set celFound = rngDataHeaders.Find(cel.Value, LookIn:=xlValues, lookat:=xlWhole)
                 If Not celFound Is Nothing Then
                     Set rngTimeStamps2 = Range(celFound, celFound.End(xlDown))
                     rngTimeStamps2.Copy Worksheets("wsPtsList").Range("J4")
@@ -84,7 +84,7 @@ Sub CountUnique()
     With WSdata
         Set rngPointsList = Worksheets("wsPtsList").Range(Worksheets("wsPtsList").Range("G6"), Worksheets("wsPtsList").Range("G1000").End(xlUp))
             For Each cel In rngPointsList
-                Set celFound = rngDataHeaders.Find(cel.Value, LookIn:=xlValues, LookAt:=xlWhole)
+                Set celFound = rngDataHeaders.Find(cel.Value, LookIn:=xlValues, lookat:=xlWhole)
                 If Not celFound Is Nothing Then
                     iValuesToEval = celFound.End(xlDown).Row - celFound.Row
                     If iValuesToEval > 10 Then iValuesToEval = 10
@@ -113,6 +113,7 @@ Sub IntervalOrCOV()
     Dim celFound As Range
     Dim iTimeStampsToEval As Long
     Dim dblThreshold As Double
+    Dim dblDataInterval As Double
     
     '   The issue with using Standard Deviation to determine Interval or COV is that gaps in data will cause a large Standard Deviation.
     
@@ -121,15 +122,12 @@ Sub IntervalOrCOV()
     dblThreshold = 0.04
     
     With WSdata
-'    Set rngPointsList = Worksheets("wsPtsList").Range(Worksheets("wsPtsList").Range("G6"), Worksheets("wsPtsList").Range("G6").End(xlDown))
     Set rngPointsList = Worksheets("wsPtsList").Range(Worksheets("wsPtsList").Range("D6"), Worksheets("wsPtsList").Range("D1000").End(xlUp))
         For Each cel In rngPointsList
-            Set celFound = rngDataHeaders.Find(cel.Value, LookIn:=xlValues, LookAt:=xlWhole)
+            Set celFound = rngDataHeaders.Find(cel.Value, LookIn:=xlValues, lookat:=xlWhole)
             If Not celFound Is Nothing Then
                 iTimeStampsToEval = celFound.End(xlDown).Row - celFound.Row
                 If iTimeStampsToEval > 10 Then iTimeStampsToEval = 10
-'                strTimestamps = celFound.Parent.Name & "!" & .Range(celFound.Offset(1, 0), celFound.Offset(iTimeStampsToEval - 1, 0)).Address(ReferenceStyle:=xlR1C1)
-'                strTimestamps2 = celFound.Parent.Name & "!" & .Range(celFound.Offset(2, 0), celFound.Offset(iTimeStampsToEval, 0)).Address(ReferenceStyle:=xlR1C1)
                 
                 strTimestamps = "'" & celFound.Parent.Name & "'!" & .Range(celFound.Offset(1, 0), celFound.Offset(iTimeStampsToEval - 1, 0)).Address(ReferenceStyle:=xlR1C1)
                 strTimestamps2 = "'" & celFound.Parent.Name & "'!" & .Range(celFound.Offset(2, 0), celFound.Offset(iTimeStampsToEval, 0)).Address(ReferenceStyle:=xlR1C1)

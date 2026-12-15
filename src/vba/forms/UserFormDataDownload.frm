@@ -1,10 +1,10 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} UserFormDataDownload 
    Caption         =   "Download Temperature Data"
-   ClientHeight    =   10875
-   ClientLeft      =   42
-   ClientTop       =   392
-   ClientWidth     =   10535
+   ClientHeight    =   10995
+   ClientLeft      =   28
+   ClientTop       =   301
+   ClientWidth     =   10381
    OleObjectBlob   =   "UserFormDataDownload.frx":0000
    StartUpPosition =   1  'CenterOwner
 End
@@ -188,9 +188,9 @@ On Error GoTo ErrorHandler
     Dim sDataType As String
     Dim sInterval As String
     Dim bAddedSite As Boolean
-    Dim blocalsuspend As Boolean
+    Dim bLocalSuspend As Boolean
 
-    blocalsuspend = Not gbSuspended
+    bLocalSuspend = Not gbSuspended
     If Not gbSuspended Then Call SuspendStart
 
     'set it up for datatype and interval
@@ -219,7 +219,7 @@ ProcExit:
     On Error Resume Next
     Set rSites = Nothing
     Set wksTmp = Nothing
-    If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+    If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
     Exit Sub
 
 ErrorHandler:
@@ -240,9 +240,9 @@ Private Sub UserForm_Initialize()
 'set up the form
 On Error GoTo ErrorHandler
     Const csProc As String = "UserForm_Initialize"
-    Dim blocalsuspend As Boolean
+    Dim bLocalSuspend As Boolean
     
-    blocalsuspend = Not gbSuspended
+    bLocalSuspend = Not gbSuspended
     If Not gbSuspended Then Call SuspendStart
             
     lstStates.List = ThisWorkbook.Worksheets("TMYSites").Range("rStates").Value
@@ -272,7 +272,7 @@ On Error GoTo ErrorHandler
     
 ProcExit:
     On Error Resume Next
-    If gbSuspended And blocalsuspend Then Call SuspendEnd(csProc)
+    If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
     
     'If gbSuspended And bLocalSuspend Then Call SuspendEnd(csProc)
     Exit Sub

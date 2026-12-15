@@ -1,7 +1,7 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} UserForm3InputMonthlyData 
    Caption         =   "  Input the Monthly Data Range"
-   ClientHeight    =   6223
+   ClientHeight    =   6225
    ClientLeft      =   42
    ClientTop       =   329
    ClientWidth     =   5691
@@ -13,13 +13,6 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
-Private Sub PickRange1_Click()
-    Dim r As Range
-    On Error Resume Next
-    Set r = Application.InputBox("Select the range, then click OK.", "Select Range", RefEdit1.Text, Type:=8)
-    On Error GoTo 0
-    If Not r Is Nothing Then RefEdit1.Text = r.Address
-End Sub
 Private Sub CancelRangeButton_Click()
 'gh added 10/2/15
     gbCancel = True

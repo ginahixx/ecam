@@ -104,7 +104,7 @@ On Error Resume Next
     ElseIf byteWhere = 2 Then
         'not implemented yet
         'write to error worksheet
-    End If
+   End If
 
 End Sub
 
@@ -255,7 +255,7 @@ End Sub
 Public Sub SetIRowsVer()
 'sets the global variable
    iRowsVer = 65528
-   If Val(Application.Version) >= 12 Then
+   If Val(Val(Application.Version)) >= 12 Then
       If InCompatibilityMode = False Then iRowsVer = gclngXLMaxRows
    End If
 

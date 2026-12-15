@@ -34,8 +34,8 @@ Sub CombineCategories()
         Set rngHeaders = .Range(.Range("C6"), .Range("C6").End(xlToRight))
 
         Set rngComboHdr = rngHeaders.Find("ComboCats")
-        If Not rngComboHdr Is Nothing Then Range(rngComboHdr, rngComboHdr.Offset(iRows, 0)).Clear
-    '    If .Range("C6").End(xlToRight).Value = "ComboCats" Then .Range(Range("C6").End(xlToRight), .Range("C6").End(xlToRight).Offset(iRows, 0)).Clear
+        If rngComboHdr Is Nothing Then .Range("C6").End(xlToRight).Offset(0, 1).Value = "ComboCats"
+        Set rngHeaders = .Range(.Range("C6"), .Range("C6").End(xlToRight))
     End With
     
     Application.EnableEvents = True
@@ -156,13 +156,21 @@ Sub SupplyDataWithCombos()
     Dim iRows As Long
     Dim rngUnique As Range
     Dim iCountUnique As Integer
+    Dim rngComboHdr As Range
     
     With Worksheets("Data")
         iRows = .Range(.Range("C7"), .Range("C6").End(xlDown)).Cells.Count
-        .Range("C6").End(xlToRight).Offset(0, 1).Value = "ComboCats"
-        .Range("C6").End(xlToRight).Offset(0, 0).Font.Bold = True
         Set rngHeaders = .Range(.Range("C6"), .Range("C6").End(xlToRight))
+        Set rngComboHdr = rngHeaders.Find("ComboCats")
+        If Not rngComboHdr Is Nothing Then
+            Range(rngComboHdr.Offset(1, 0), rngComboHdr.Offset(iRows, 0)).Clear
+        Else
+            .Range("C6").End(xlToRight).Offset(0, 1).Value = "ComboCats"
+        End If
+        Set rngHeaders = .Range(.Range("C6"), .Range("C6").End(xlToRight))
+        rngHeaders.Font.Bold = True
     End With
+    
     strCombo = "="
     
     With UserFormCombineCategories
@@ -343,11 +351,70 @@ Sub SupplyDataWithCombos()
 '        strCombo = strCombo & vbCrLf & vbCrLf & "Check to make certain you have sufficient points in each submodel."
 '        MsgBox strCombo, , "Large number of Category Combinations"
 '    End If
-    rngUnique.Clear
+    rngUnique.Value = "ComboCats List"
+    rngUnique.Font.Bold = True
+    
+    Range(rngCombos, rngCombos.Offset(0, 2)).EntireColumn.AutoFit
+    
+    ActiveWorkbook.Names.Add "ComboCatsType", RefersTo:="CustomComboCats"
     
     Set rngCombos = Nothing
     Set rngCategory = Nothing
     Set rngHeaders = Nothing
     Set rngUnique = Nothing
+    Set rngComboHdr = Nothing
 
 End Sub 'SupplyDataWithCombos
+
+Sub CombineDaytypeAndOcc()
+    Dim strCategory As String
+    Dim strCombo As String
+    Dim rngCategory As Range
+    Dim rngCombos As Range
+    Dim rngHeaders As Range
+    Dim iColCategory As Integer
+    Dim iRows As Long
+    Dim rngUnique As Range
+    Dim iCountUnique As Integer
+    Dim rngComboHdr As Range
+    Dim strComboCatsType As String
+    
+    With Worksheets("Data")
+        iRows = .Range(.Range("C7"), .Range("C6").End(xlDown)).Cells.Count
+        Set rngHeaders = .Range(.Range("C6"), .Range("C6").End(xlToRight))
+        Set rngComboHdr = rngHeaders.Find("ComboCats")
+        If rngComboHdr Is Nothing Then
+            .Range("C6").End(xlToRight).Offset(0, 1).Value = "ComboCats"
+        End If
+        Set rngHeaders = .Range(.Range("C6"), .Range("C6").End(xlToRight))
+        rngHeaders.Font.Bold = True
+    
+        If NameExists("ComboCatsType") Then
+            strComboCatsType = Evaluate(ActiveWorkbook.Names("ComboCatsType").Value)
+        Else
+            strComboCatsType = "DaytypeOcc"
+        End If
+        
+        If strComboCatsType = "DaytypeOcc" Or Len(rngComboHdr.Offset(1, 0)) < 2 Then
+            strComboCatsType = "DaytypeOcc"
+            strCombo = "="
+        
+            strCategory = "Daytype"
+            Set rngCategory = rngHeaders.Find(strCategory)
+            iColCategory = rngCategory.Column
+            strCombo = strCombo & "RC" & iColCategory
+    
+            strCombo = strCombo & "" & ""
+            
+            strCategory = "Occupancy"
+            Set rngCategory = rngHeaders.Find(strCategory)
+            iColCategory = rngCategory.Column
+            strCombo = strCombo & "&" & """&"" & RC" & iColCategory
+        
+            Set rngCombos = .Range(.Range("C6").End(xlToRight).Offset(1, 0), .Range("C6").End(xlToRight).Offset(iRows, 0))
+            rngCombos.FormulaR1C1 = strCombo
+            rngCombos.FormulaR1C1 = rngCombos.Value
+        End If
+    End With
+    Call IncorporateNewData
+End Sub

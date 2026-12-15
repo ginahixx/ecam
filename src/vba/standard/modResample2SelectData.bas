@@ -67,7 +67,7 @@ Sub Check1ColumnDateFormat(rngTimeStamps As Range)
     Application.ScreenUpdating = False
     
     If Not IsDate(rngTimeStamps.Cells(1, 1)) Then
-        rngTimeStamps.EntireColumn.Insert shift:=xlToRight
+        rngTimeStamps.EntireColumn.Insert Shift:=xlToRight
         rngTimeStamps.Offset(0, -1).Value = rngTimeStamps.Value
         rngTimeStamps.Offset(0, -1).NumberFormat = "[$-409]m/d/yy h:mm AM/PM;@"
     

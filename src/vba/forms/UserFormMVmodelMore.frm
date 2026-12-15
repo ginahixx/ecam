@@ -1,10 +1,10 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} UserFormMVmodelMore 
    Caption         =   "Choose a Model Type"
-   ClientHeight    =   10170
-   ClientLeft      =   42
-   ClientTop       =   434
-   ClientWidth     =   16114
+   ClientHeight    =   10215
+   ClientLeft      =   28
+   ClientTop       =   343
+   ClientWidth     =   16100
    OleObjectBlob   =   "UserFormMVmodelMore.frx":0000
    StartUpPosition =   1  'CenterOwner
 End

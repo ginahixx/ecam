@@ -1,9 +1,9 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} UserFormWthrSiteActual 
    Caption         =   "Input the Weather Station Name"
-   ClientHeight    =   2745
-   ClientLeft      =   42
-   ClientTop       =   378
+   ClientHeight    =   2700
+   ClientLeft      =   28
+   ClientTop       =   273
    ClientWidth     =   5040
    OleObjectBlob   =   "UserFormWthrSiteActual.frx":0000
    StartUpPosition =   1  'CenterOwner
