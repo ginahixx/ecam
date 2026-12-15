@@ -75,11 +75,11 @@ ECAM downloads weather data from free services that need no account:
 
 ## Known issues
 
-- The VBA project has compile errors that a full *Debug > Compile*
-  reports: `modSEMinterval` calls `DaytypingControl` with two arguments
-  ([#1](https://github.com/ginahixx/ecam/issues/1)), and a test routine in
-  `modWthrMisc` calls `MinBinsToGet_nHours` without its required arguments
-  ([#2](https://github.com/ginahixx/ecam/issues/2)).
+- Historical weather downloads have no stations in Puerto Rico, the U.S.
+  Virgin Islands or Guam; TMY3 data is available for those places.
+
+Open problems are tracked in the
+[issue list](https://github.com/ginahixx/ecam/issues).
 
 ## License
 
