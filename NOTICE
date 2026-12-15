@@ -1,0 +1,33 @@
+Energy Charting and Metrics (ECAM)
+Copyright 2018 William E. Koran, P.E.
+Portions copyright 2016-2018 SBW Consulting, Inc. and
+2017 Peltier Technical Services, Inc., under the same license.
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+ECAM was developed at SBW Consulting, Inc. with funding from:
+  - Bonneville Power Administration
+  - The Northwest Energy Efficiency Alliance
+  - Pacific Northwest National Laboratory
+  - New Buildings Institute
+  - The California Energy Commission, Public Interest Energy Research
+    (through the California Commissioning Collaborative)
+
+Conceived and developed by Bill Koran.
+
+Santiago Martin Rodriguez-Anderson provided additional programming and
+engineering expertise for version 5.
+
+Gina Hicks addressed feature requests in versions 5 and 6 and made ECAM
+more robust.
+
+Jon Peltier (peltiertech.com) developed the initial version 6 ribbon user
+interface (the M_JP_RibbonX module and the ribbon XML) under a work-for-hire
+agreement, and advised on later modifications.
+
+Weather data downloaded by ECAM comes from third-party services and is not
+part of this product:
+  - Historical hourly temperatures: NOAA National Centers for Environmental
+    Information, Global Historical Climatology Network hourly (GHCNh).
+  - Typical meteorological year data: the NREL TMY3 data set, as hosted by
+    climate.onebuilding.org.

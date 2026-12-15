@@ -1,0 +1,11 @@
+# VBA source files — pin line endings to CRLF (VBE native)
+*.bas text eol=crlf
+*.cls text eol=crlf
+*.frm text eol=crlf
+
+# UserForm binary companion — treat as binary (suppress noisy text diffs)
+*.frx binary
+
+# JSON and XML use LF (standard for non-Windows formats)
+*.json text eol=lf
+*.xml  text eol=lf
