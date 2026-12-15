@@ -25,12 +25,20 @@ the `.xlam` add-in from it.
 | `scripts/` | Export and rebuild scripts (Python, Excel COM) |
 | `data/ecam_sample.xlsx` | Small synthetic dataset for trying ECAM |
 
-## Building the add-in
+## Getting and building the add-in
 
-The worksheets ECAM ships with (station lists, lookup tables, report
-templates) live in a seed `.xlam`. The rebuild copies the seed, replaces
-all of its code and its ribbon with the contents of `src/`, and saves the
-result as a new add-in. **The seed is not in this repository yet.**
+To use ECAM, download the `.xlam` attached to the latest
+[release](https://github.com/ginahixx/ecam/releases). Windows marks
+downloaded files as coming from the internet, and Excel blocks their
+macros: right-click the file, choose **Properties**, tick **Unblock**, then
+add it in Excel under **File > Options > Add-ins > Excel Add-ins > Go >
+Browse**.
+
+To build it yourself: the worksheets ECAM ships with (station lists,
+lookup tables, report templates) live in a seed `.xlam`. The rebuild copies
+the seed, replaces all of its code and its ribbon with the contents of
+`src/`, removes the sheets and printer settings that should not ship, and
+saves the result as a new add-in. A released `.xlam` works as the seed.
 
 Requirements: Windows, desktop Excel (Microsoft 365 or 2016 and later), and
 Python 3.13 or later.

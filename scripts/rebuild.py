@@ -27,6 +27,7 @@ import gc
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -71,8 +72,9 @@ VBEXT_CT_MSFORM = 3
 VBEXT_CT_DOCUMENT = 100
 
 # Worksheets deleted from the seed during rebuild. NCDCRestToken held a personal
-# NOAA API token and email for the retired NOAA CDO download.
-REMOVED_SHEETS = ("NCDCRestToken",)
+# NOAA API token and email; cdoSites and cdoParams were lookup tables. All three
+# served the retired NOAA CDO download.
+REMOVED_SHEETS = ("NCDCRestToken", "cdoSites", "cdoParams")
 
 
 # ---------------------------------------------------------------------------
@@ -359,6 +361,57 @@ def _inject_ribbon(rebuilt_xlam: pathlib.Path) -> None:
     # Replace rebuilt xlam with the temp zip
     os.replace(str(temp_path), str(rebuilt_xlam))
     print(f"  ribbon injected: {len(ribbon_bytes)} bytes; _rels and [Content_Types] patched")
+
+
+# ---------------------------------------------------------------------------
+# ZIP PASS — strip printer settings
+# ---------------------------------------------------------------------------
+def _strip_printer_settings(rebuilt_xlam: pathlib.Path) -> None:
+    """
+    Remove the xl/printerSettings/*.bin parts, their sheet relationships, and the
+    r:id that points at them from each sheet's <pageSetup>. The parts hold the
+    printer last used to save the seed, including its server name; Excel falls
+    back to the default printer without them.
+    """
+    print("ZIP PASS: stripping printer settings...")
+    rel_pat = re.compile(
+        r'<Relationship [^>]*?Id="([^"]+)"[^>]*?Type="[^"]*/printerSettings"[^>]*?/>'
+        r'|<Relationship [^>]*?Type="[^"]*/printerSettings"[^>]*?Id="([^"]+)"[^>]*?/>'
+    )
+    temp_path = rebuilt_xlam.with_suffix(".tmp.xlam")
+    removed_parts = 0
+    with zipfile.ZipFile(str(rebuilt_xlam), "r") as zin:
+        names = zin.namelist()
+        # sheet part -> relationship ids removed from its .rels
+        removed_ids = {}
+        new_rels = {}
+        for name in names:
+            if name.endswith(".rels") and "/_rels/" in name:
+                text = zin.read(name).decode("utf-8")
+                ids = [a or b for a, b in rel_pat.findall(text)]
+                if ids:
+                    new_rels[name] = rel_pat.sub("", text)
+                    folder, base = name.split("/_rels/")
+                    removed_ids[f"{folder}/{base[:-len('.rels')]}"] = ids
+        with zipfile.ZipFile(str(temp_path), "w", zipfile.ZIP_DEFLATED) as zout:
+            for item in zin.infolist():
+                name = item.filename
+                if name.startswith("xl/printerSettings/"):
+                    removed_parts += 1
+                    continue
+                data = zin.read(name)
+                if name in new_rels:
+                    data = new_rels[name].encode("utf-8")
+                elif name in removed_ids:
+                    text = data.decode("utf-8")
+                    for rid in removed_ids[name]:
+                        text = re.sub(
+                            r'(<pageSetup\b[^>]*?)\s+r:id="%s"' % re.escape(rid), r"\1", text
+                        )
+                    data = text.encode("utf-8")
+                zout.writestr(item, data)
+    os.replace(str(temp_path), str(rebuilt_xlam))
+    print(f"  removed {removed_parts} printer settings parts from {len(removed_ids)} sheets")
 
 
 # ---------------------------------------------------------------------------
@@ -691,6 +744,7 @@ def main() -> int:
     # ZIP PASS (ribbon three-part injection — after full COM release)
     print("\n=== ZIP PASS ===")
     _inject_ribbon(REBUILT_XLAM)
+    _strip_printer_settings(REBUILT_XLAM)
 
     # STRUCTURAL ASSERT GATE (D-02 — fresh COM session + ZIP inspection)
     result = _validate_structure(REBUILT_XLAM)
