@@ -378,6 +378,7 @@ Sub FormulaInterp()
    Dim cel As Range
    Dim cel2 As Range
    Dim rngTextToNum As Range
+   Dim sX As String
     
    dblTinyBump = 0.000005    ' 0.4 seconds  'bill set it back to 0 need to make sure still works
     
@@ -403,7 +404,13 @@ Sub FormulaInterp()
    iOffset = iYcol - iXcol
    rngXindep.Cells(1, 1).Offset(-1, iOffset).Value = rngYinterp.Cells(1, 1).Offset(-1, 0).Value
     
-   ActiveSheet.Names.Add Name:="iMatchX", RefersToR1C1:="=MATCH(xVal + " & dblTinyBump & ",xRngInterp)"
+   'Point methods (None, Nearest, Interpolate) read the value at sX. Resample moves daily
+   '(interval = 1) timestamps back one day afterwards, which is right for the time-weighted
+   'methods (each window ends at its timestamp) but would put a point value on the day
+   'before its own date. For daily resampling, read point values one day earlier to match.
+   sX = "xVal"
+   If Evaluate(ActiveWorkbook.Names("IntervalResample").Value) = 1 Then sX = "(xVal-1)"
+   ActiveSheet.Names.Add Name:="iMatchX", RefersToR1C1:="=MATCH(" & sX & " + " & dblTinyBump & ",xRngInterp)"
    'gh added a small bump because apparently identical values were not matching
         
    '0.00002 is 1.7 seconds
@@ -411,9 +418,9 @@ Sub FormulaInterp()
     
    ' Default is no Resampling: only match data if there is a corresponding timestamp in the original data.
    If gsInterpType = gcResampleNone Then
-      strFormula = "=IF(INDEX(xRngInterp,MATCH(xVal+0.00002,xRngInterp))>(Xval-0.00002),INDEX(yRngInterp,MATCH(xVal+0.00002,xRngInterp)),NA())"
+      strFormula = "=IF(INDEX(xRngInterp,MATCH(" & sX & "+0.00002,xRngInterp))>(" & sX & "-0.00002),INDEX(yRngInterp,MATCH(" & sX & "+0.00002,xRngInterp)),NA())"
    ElseIf gsInterpType = gcResampleNearest Then
-      strFormula = "=INDEX(yRngInterp,MATCH(xVal+0.00002,xRngInterp))"
+      strFormula = "=INDEX(yRngInterp,MATCH(" & sX & "+0.00002,xRngInterp))"
    ElseIf gsInterpType = gcResampleSum Then  'Weighted Sum
       strFormula = "=IF(AND((celXprior+IntervalToFill+0.00002)<Xval, celXnext-IntervalToFill>xValPrior), NA(), "
       strFormula = strFormula & " (MIN(celXmid1,xVal)-xValPrior)/(celXmid1-celXprior)*celYmid1  +  IF(celXmid3>celXmid1,SUM(rngYmid),0) + "
@@ -421,9 +428,9 @@ Sub FormulaInterp()
       strFormula = strFormula & ")"
    ElseIf gsInterpType = gcResampleInterp Then  'interpolation
       strFormula = "=IF(AND(celXprior+IntervalToFill<Xval, celXnext-IntervalToFill>xValPrior), NA(), "
-      strFormula = "=IF(INDEX(xRngInterp,MATCH(Xval+0.00002,xRngInterp))>(Xval-0.00002),INDEX(yRngInterp,MATCH(Xval+0.00002,xRngInterp)),"
+      strFormula = "=IF(INDEX(xRngInterp,MATCH(" & sX & "+0.00002,xRngInterp))>(" & sX & "-0.00002),INDEX(yRngInterp,MATCH(" & sX & "+0.00002,xRngInterp)),"
       strFormula = strFormula & " if((INDEX(xRngInterp,iMatchX+1)-INDEX(xRngInterp,iMatchX))>(IntervalToFill+.00002),NA(),"
-      strFormula = strFormula & "TREND(INDEX(yRngInterp,iMatchX):INDEX(yRngInterp,iMatchX+1),INDEX(xRngInterp,iMatchX):INDEX(xRngInterp,iMatchX+1),xVal))"
+      strFormula = strFormula & "TREND(INDEX(yRngInterp,iMatchX):INDEX(yRngInterp,iMatchX+1),INDEX(xRngInterp,iMatchX):INDEX(xRngInterp,iMatchX+1)," & sX & "))"
       strFormula = strFormula & ")"
    Else    'gcResampleTimeWt   'average time weighted
       'To match workbook
