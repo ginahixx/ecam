@@ -1239,8 +1239,8 @@ Public Function RollupHrToDay(sSourceSheetName As String, sDestSheetName As Stri
       Set wksDay = ActiveWorkbook.Worksheets(sDestSheetName)
       wksDay.Range("A5").Value = "Date (" & gsTimeZone & ")"
       wksDay.Range(wksDay.Range("A6"), wksDay.Range("A6").Offset(lngRowsResample, 0)).NumberFormat = "m/d/yyyy;@"
-      'get daily totals to same day as original data and hourly data.
-      wksDay.Range("B6").Delete shift:=xlUp
+      'Resample already moves daily (interval = 1) timestamps back one day, so the
+      'daily totals line up with the original and hourly data without shifting B6 here.
       'A more thorough adjustment would be,
       'for each dependent variable using an up-sampled weighted time average or sum,
       'to adjust the times down by one-half of the time interval.
