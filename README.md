@@ -8,7 +8,10 @@ SBW Consulting, with funding from BPA, NEEA, PNNL, NBI and the CEC (see
 [NOTICE](NOTICE)).
 
 This repository holds ECAM as plain-text source, with scripts that rebuild
-the `.xlam` add-in from it.
+the `.xlam` add-in from it. The `main` branch is ECAM version 7, which adds
+automated hourly M&V models. Version 6 is kept on the
+[`v6`](https://github.com/ginahixx/ecam/tree/v6) branch, and its last
+release is [v6r6.2](https://github.com/ginahixx/ecam/releases/tag/v6r6.2).
 
 > ECAM is provided as-is under the Apache 2.0
 > license and is community-maintained.
